@@ -1,0 +1,252 @@
+/* ==========================================================================
+   Drift Unified UI Bridge — consistent glass UI & zero unnecessary text
+   Applied across all connected worlds inside Drift.
+   ========================================================================== */
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&display=swap');
+
+:root {
+  --drift-glass: rgba(12, 15, 26, 0.56);
+  --drift-line: rgba(255, 255, 255, 0.15);
+  --drift-text: #eaf0ff;
+  --drift-ui: 'Outfit', 'Segoe UI', system-ui, sans-serif;
+  --drift-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Always strip unnecessary text clutter (hints, captions, credits, readouts, progress lines) */
+.hint, #hint,
+.caption, #caption,
+.credit,
+.ro, #ro,
+.probe, #probe,
+.card, #card,
+#stxt,
+#catSub,
+#toast,
+#prog, .prog,
+#sl, #soundLabel {
+  display: none !important;
+}
+
+/* When embedded inside Drift's main shell */
+html.drift-embed h1 {
+  display: none !important;
+}
+
+/* Hide duplicate fullscreen & sound buttons (handled by Drift's main dock) */
+html.drift-embed #full,
+html.drift-embed #snd,
+html.drift-embed #sound,
+html.drift-embed #sndBtn {
+  display: none !important;
+}
+
+/* Hide trailing separators left orphaned when sound/full are hidden */
+html.drift-embed .bar > .sep:last-child,
+html.drift-embed .ui.bar > .sep:last-child,
+html.drift-embed .group > .sep:last-child {
+  display: none !important;
+}
+
+/* Hide UI when parent toggles H (hide) */
+html.drift-embed.drift-hide nav,
+html.drift-embed.drift-hide .bar,
+html.drift-embed.drift-hide .ui.bar,
+html.drift-embed.drift-hide .topbar,
+html.drift-embed.drift-hide .transport {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transform: translate(-50%, 160%) !important;
+}
+html.drift-embed.drift-hide .topbar {
+  transform: translateY(-160%) !important;
+}
+
+/* Unified Drift floating glass sub-dock above Drift's main dock */
+html.drift-embed nav#n,
+html.drift-embed nav#moods,
+html.drift-embed .ui.bar,
+html.drift-embed .bar,
+html.drift-embed .transport {
+  position: fixed !important;
+  left: 50% !important;
+  right: auto !important;
+  top: auto !important;
+  bottom: calc(74px + env(safe-area-inset-bottom, 0px)) !important;
+  transform: translateX(-50%) !important;
+  width: auto !important;
+  max-width: calc(100vw - 24px) !important;
+  display: inline-flex !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 4px !important;
+  padding: 5px 10px !important;
+  margin: 0 !important;
+  border-radius: 999px !important;
+  border: 0 !important;
+  background: var(--drift-glass) !important;
+  color: var(--drift-text) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(1.5) !important;
+  backdrop-filter: blur(22px) saturate(1.5) !important;
+  box-shadow: inset 0 0 0 1px var(--drift-line), 0 12px 32px -12px rgba(0, 0, 0, 0.65) !important;
+  font-family: var(--drift-ui) !important;
+  z-index: 20 !important;
+  opacity: 0.42 !important;
+  transition: opacity 0.55s ease, transform 0.65s var(--drift-ease) !important;
+  overflow-x: auto !important;
+  scrollbar-width: none !important;
+  pointer-events: auto !important;
+}
+
+html.drift-embed nav#n::-webkit-scrollbar,
+html.drift-embed nav#moods::-webkit-scrollbar,
+html.drift-embed .ui.bar::-webkit-scrollbar,
+html.drift-embed .bar::-webkit-scrollbar,
+html.drift-embed .transport::-webkit-scrollbar {
+  display: none !important;
+}
+
+html.drift-embed nav#n:hover,
+html.drift-embed nav#moods:hover,
+html.drift-embed .ui.bar:hover,
+html.drift-embed .bar:hover,
+html.drift-embed .transport:hover,
+html.drift-embed nav#n:focus-within,
+html.drift-embed nav#moods:focus-within,
+html.drift-embed .ui.bar:focus-within,
+html.drift-embed .bar:focus-within,
+html.drift-embed .transport:focus-within {
+  opacity: 1 !important;
+}
+
+html.drift-embed.drift-idle nav#n,
+html.drift-embed.drift-idle nav#moods,
+html.drift-embed.drift-idle .ui.bar,
+html.drift-embed.drift-idle .bar,
+html.drift-embed.drift-idle .transport {
+  opacity: 0.12 !important;
+}
+
+html.drift-embed.drift-drag nav#n,
+html.drift-embed.drift-drag nav#moods,
+html.drift-embed.drift-drag .ui.bar,
+html.drift-embed.drift-drag .bar,
+html.drift-embed.drift-drag .transport {
+  opacity: 0.04 !important;
+}
+
+/* Consistent pill buttons inside nav#n, nav#moods, .md, and .bar .txt */
+html.drift-embed nav#n button,
+html.drift-embed nav#moods button,
+html.drift-embed .md button,
+html.drift-embed .bar .txt {
+  all: unset;
+  box-sizing: border-box !important;
+  cursor: pointer !important;
+  white-space: nowrap !important;
+  padding: 6px 12px !important;
+  height: auto !important;
+  border-radius: 999px !important;
+  border: 0 !important;
+  font: 500 0.76rem/1 var(--drift-ui) !important;
+  letter-spacing: 0.02em !important;
+  text-transform: none !important;
+  color: var(--drift-text) !important;
+  opacity: 0.72 !important;
+  text-shadow: none !important;
+  transition: background 0.25s, color 0.25s, opacity 0.25s !important;
+}
+
+html.drift-embed nav#n button:hover,
+html.drift-embed nav#moods button:hover,
+html.drift-embed .md button:hover,
+html.drift-embed .bar .txt:hover {
+  opacity: 1 !important;
+  background: rgba(255, 255, 255, 0.14) !important;
+}
+
+html.drift-embed nav#n button.on,
+html.drift-embed nav#moods button.on,
+html.drift-embed nav#moods button[aria-pressed="true"],
+html.drift-embed .md button[aria-pressed="true"],
+html.drift-embed .bar .txt[aria-pressed="true"] {
+  opacity: 1 !important;
+  background: var(--drift-text) !important;
+  color: #0b1020 !important;
+}
+
+html.drift-embed nav#n button::before,
+html.drift-embed nav#n button::after,
+html.drift-embed nav#moods button::before,
+html.drift-embed nav#moods button::after,
+html.drift-embed .md button::before,
+html.drift-embed .md button::after,
+html.drift-embed .bar .txt::before,
+html.drift-embed .bar .txt::after {
+  display: none !important;
+  content: none !important;
+}
+
+html.drift-embed .bar .group {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  flex-basis: auto !important;
+}
+
+html.drift-embed .bar .sep,
+html.drift-embed .ui.bar .sep {
+  width: 1px !important;
+  height: 16px !important;
+  background: rgba(255, 255, 255, 0.22) !important;
+  margin: 0 4px !important;
+}
+
+/* Kinetic topbar -> sleek top-right Drift glass pill so it never hits the top-left title */
+html.drift-embed .topbar {
+  position: fixed !important;
+  top: calc(16px + env(safe-area-inset-top, 0px)) !important;
+  right: max(18px, env(safe-area-inset-right, 0px)) !important;
+  left: auto !important;
+  width: auto !important;
+  padding: 4px 6px !important;
+  gap: 6px !important;
+  border-radius: 999px !important;
+  background: var(--drift-glass) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(1.5) !important;
+  backdrop-filter: blur(22px) saturate(1.5) !important;
+  box-shadow: inset 0 0 0 1px var(--drift-line), 0 12px 32px -12px rgba(0, 0, 0, 0.65) !important;
+  font-family: var(--drift-ui) !important;
+  opacity: 0.55 !important;
+  transition: opacity 0.5s ease, transform 0.65s var(--drift-ease) !important;
+}
+
+html.drift-embed .topbar:hover,
+html.drift-embed .topbar:focus-within {
+  opacity: 1 !important;
+}
+
+html.drift-embed .topbar .mode-btn,
+html.drift-embed .topbar .sq-btn {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  font-family: var(--drift-ui) !important;
+}
+
+html.drift-embed .topbar .mode-btn:hover,
+html.drift-embed .topbar .sq-btn:hover {
+  background: rgba(255, 255, 255, 0.12) !important;
+}
+
+html.drift-embed .transport .tbtn {
+  width: 34px !important;
+  height: 34px !important;
+}
+
+/* Hide empty sub-bars cleanly */
+html.drift-embed .bar:empty,
+html.drift-embed .ui.bar:empty,
+html.drift-embed nav:empty {
+  display: none !important;
+}

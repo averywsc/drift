@@ -1,0 +1,948 @@
+<!doctype html><html><head>
+<script src="drift-bridge.js"></script><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Limb</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Cdefs%3E%3CradialGradient id=%22p%22 cx=%22.3%22 cy=%22.28%22 r=%22.9%22%3E%3Cstop offset=%220%22 stop-color=%22%23ffd9a0%22/%3E%3Cstop offset=%22.45%22 stop-color=%22%23d9784a%22/%3E%3Cstop offset=%221%22 stop-color=%22%232a1030%22/%3E%3C/radialGradient%3E%3CclipPath id=%22r%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214%22/%3E%3C/clipPath%3E%3CclipPath id=%22front%22%3E%3Crect x=%220%22 y=%2232%22 width=%2264%22 height=%2232%22/%3E%3C/clipPath%3E%3C/defs%3E%3Cg clip-path=%22url%28%23r%29%22%3E%3Crect width=%2264%22 height=%2264%22 fill=%22%2305060f%22/%3E%3Cg fill=%22%23fff%22 opacity=%22.8%22%3E%3Ccircle cx=%229%22 cy=%2210%22 r=%22.9%22/%3E%3Ccircle cx=%2253%22 cy=%229%22 r=%22.7%22/%3E%3Ccircle cx=%2256%22 cy=%2250%22 r=%22.8%22/%3E%3Ccircle cx=%2212%22 cy=%2253%22 r=%22.7%22/%3E%3C/g%3E%3Cellipse cx=%2232%22 cy=%2233%22 rx=%2227%22 ry=%227%22 transform=%22rotate%28-18 32 33%29%22 fill=%22none%22 stroke=%22%23e9c796%22 stroke-width=%222.4%22 opacity=%22.55%22/%3E%3Ccircle cx=%2232%22 cy=%2232%22 r=%2216%22 fill=%22url%28%23p%29%22/%3E%3Cg clip-path=%22url%28%23front%29%22%3E%3Cellipse cx=%2232%22 cy=%2233%22 rx=%2227%22 ry=%227%22 transform=%22rotate%28-18 32 33%29%22 fill=%22none%22 stroke=%22%23f3d9ac%22 stroke-width=%222.4%22/%3E%3C/g%3E%3Cpath d=%22M18.5 22 A16 16 0 0 1 41 17%22 fill=%22none%22 stroke=%22%239fd0ff%22 stroke-width=%221.6%22 stroke-linecap=%22round%22 opacity=%22.9%22/%3E%3C/g%3E%3C/svg%3E">
+<link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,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">
+<link rel="apple-touch-icon" href="data:image/png;base64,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">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@200;300;400&family=IBM+Plex+Mono:wght@400&display=swap">
+<style>
+  /* Layout: a planet filling the screen. Wordmark top-left with a live readout under it, one quiet row along the bottom: worlds left, cycle / full / sound right. Single dark look by choice. */
+  :root {
+    --void: #02030a;
+    --text: #eef1f8;
+    --text-dim: #8b93a8;
+    --accent: #ffcf9a;
+    --display: "Jost", "Helvetica Neue", Arial, sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; background: var(--void); color: var(--text); font-family: var(--mono); overflow: hidden;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 0; touch-action: none; -webkit-user-select: none; user-select: none;
+  }
+  #view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
+  #view.drag { cursor: grabbing; }
+  #view.pick { cursor: crosshair; }
+  #view.light { cursor: move; }
+  h1 {
+    position: fixed; top: env(safe-area-inset-top, 0px); left: max(16px, env(safe-area-inset-left, 0px));
+    margin: 0; padding-top: 22px;
+    font-family: var(--display); font-weight: 200; font-size: 1.45rem; letter-spacing: 0.55em; line-height: 1; text-transform: uppercase;
+    pointer-events: none; text-shadow: 0 0 24px rgba(0, 0, 0, 0.6);
+  }
+  .caption {
+    position: fixed; top: env(safe-area-inset-top, 0px); left: max(16px, env(safe-area-inset-left, 0px));
+    margin: 0; padding-top: 58px; font-size: 0.6rem; letter-spacing: 0.16em; text-transform: uppercase;
+    color: var(--text-dim); text-shadow: 0 0 16px rgba(0, 0, 0, 0.9); pointer-events: none; font-variant-numeric: tabular-nums;
+  }
+  .probe {
+    position: fixed; top: env(safe-area-inset-top, 0px); left: max(16px, env(safe-area-inset-left, 0px));
+    margin: 0; padding-top: 76px; font-size: 0.6rem; letter-spacing: 0.16em; text-transform: uppercase;
+    color: var(--accent); text-shadow: 0 0 16px rgba(0, 0, 0, 0.9); pointer-events: none; font-variant-numeric: tabular-nums;
+    opacity: 0; transition: opacity 0.4s; min-height: 1em;
+  }
+  .probe.on { opacity: 0.95; }
+  .reticle {
+    position: fixed; left: 0; top: 0; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%;
+    border: 1px solid rgba(255, 236, 205, 0.75); pointer-events: none; opacity: 0; transition: opacity 0.25s, width 0.25s, height 0.25s, margin 0.25s;
+    box-shadow: 0 0 14px rgba(255, 220, 170, 0.25); z-index: 4;
+  }
+  .reticle::after { content: ""; position: absolute; left: 50%; top: 50%; width: 3px; height: 3px; margin: -1.5px 0 0 -1.5px; border-radius: 50%; background: rgba(255, 236, 205, 0.9); }
+  .reticle.on { opacity: 1; }
+  .prog {
+    position: fixed; top: 0; left: 0; right: 0; height: 2px; transform: scaleX(0); transform-origin: left;
+    background: linear-gradient(90deg, var(--accent), #8fb4ff); opacity: 0; transition: opacity 0.6s; pointer-events: none; z-index: 5;
+  }
+  .prog.on { opacity: 0.8; }
+  .card {
+    position: fixed; left: max(16px, env(safe-area-inset-left, 0px)); right: max(16px, env(safe-area-inset-right, 0px));
+    bottom: calc(92px + env(safe-area-inset-bottom, 0px)); margin: 0;
+    font-family: var(--display); font-weight: 200; text-transform: uppercase; letter-spacing: 0.3em;
+    font-size: clamp(2.4rem, 9vw, 6.5rem); line-height: 1; color: var(--text); text-shadow: 0 0 40px rgba(0, 0, 0, 0.4);
+    opacity: 0; filter: blur(14px); transform: translateY(8px); pointer-events: none;
+  }
+  .card.show { animation: card 5.5s ease-in-out forwards; }
+  @keyframes card { 0% { opacity: 0; filter: blur(14px); transform: translateY(8px); } 22% { opacity: 0.92; filter: blur(0); transform: none; } 70% { opacity: 0.92; filter: blur(0); } 100% { opacity: 0; filter: blur(10px); transform: translateY(-6px); } }
+  @media (prefers-reduced-motion: reduce) { .card.show { animation: none; opacity: 0.9; filter: none; } }
+  .hint {
+    position: fixed; top: env(safe-area-inset-top, 0px); right: max(16px, env(safe-area-inset-right, 0px));
+    margin: 0; padding-top: 26px; font-size: 0.62rem; letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--text-dim); text-shadow: 0 0 16px rgba(0, 0, 0, 0.8); pointer-events: none; transition: opacity 2s ease;
+  }
+  .hint.quiet { opacity: 0; }
+  .bar {
+    position: fixed; left: 0; right: 0; bottom: 0;
+    padding: 0 max(16px, env(safe-area-inset-right, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 20px; pointer-events: none;
+  }
+  .bar > * { pointer-events: auto; }
+  .group { display: flex; align-items: center; gap: 4px; }
+  .txt {
+    appearance: none; border: 0; background: transparent; color: var(--text-dim);
+    font-family: var(--display); font-weight: 300; font-size: 0.74rem; letter-spacing: 0.26em; text-transform: uppercase;
+    height: 32px; padding: 0 9px; cursor: pointer; display: inline-flex; align-items: center; gap: 9px; position: relative;
+    text-shadow: 0 0 14px rgba(0, 0, 0, 0.9); transition: color 0.25s;
+  }
+  .txt:hover, .txt[aria-pressed="true"] { color: var(--text); }
+  .modes .txt::after {
+    content: ""; position: absolute; left: 9px; right: 9px; bottom: 4px; height: 1px; background: var(--text);
+    transform: scaleX(0); transform-origin: left; transition: transform 0.4s ease;
+  }
+  .modes .txt[aria-pressed="true"]::after { transform: scaleX(1); }
+  .sep { width: 1px; height: 14px; background: rgba(238, 241, 248, 0.2); margin: 0 8px; }
+  .eq { display: inline-flex; align-items: flex-end; gap: 2px; height: 12px; }
+  .eq span { width: 2px; height: 3px; background: currentColor; border-radius: 1px; }
+  #sound[aria-pressed="true"] .eq span { animation: eq 1.1s ease-in-out infinite; }
+  #sound[aria-pressed="true"] .eq span:nth-child(2) { animation-delay: -0.35s; animation-duration: 0.9s; }
+  #sound[aria-pressed="true"] .eq span:nth-child(3) { animation-delay: -0.7s; animation-duration: 1.3s; }
+  @keyframes eq { 0%, 100% { height: 3px; } 50% { height: 12px; } }
+  .txt:focus-visible { outline: 1px solid var(--accent); outline-offset: 3px; }
+  #fallback { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; padding: 24px; text-align: center; font-size: 0.85rem; line-height: 1.7; color: var(--text-dim); }
+  @media (prefers-reduced-motion: reduce) { #sound[aria-pressed="true"] .eq span { animation: none; height: 8px; } }
+  @media (max-width: 640px) { .probe { padding-top: 76px; } h1 { letter-spacing: 0.45em; } .hint, #full { display: none; } .hint.pending { display: block; left: max(16px, env(safe-area-inset-left, 0px)); right: auto; top: calc(env(safe-area-inset-top, 0px) + 84px); padding-top: 0; } .bar { justify-content: flex-start; } .txt { padding: 0 6px; letter-spacing: 0.18em; } .modes { flex-basis: 100%; } .sep { margin: 0 4px; } }
+</style>
+<link rel="stylesheet" href="drift-bridge.css">
+
+<canvas id="view" aria-label="A planet turning in sunlight, seen from orbit"></canvas>
+<div id="fallback"><p>This view needs WebGL, which this browser has turned off.<br>Try another browser or enable hardware acceleration.</p></div>
+
+<div class="prog" id="prog" aria-hidden="true"></div>
+<h1>Limb</h1>
+<p class="card" id="card" aria-hidden="true"></p>
+<p class="caption" id="caption"></p>
+<p class="probe" id="probe"></p>
+<div class="reticle" id="reticle" aria-hidden="true"></div>
+<p class="hint" id="hint">Drag to turn · Tap the surface · L light · ← → world</p>
+
+<div class="bar">
+  <div class="group modes" role="group" aria-label="World">
+    <button class="txt" data-m="0" type="button" aria-pressed="true">Terra</button>
+    <button class="txt" data-m="1" type="button" aria-pressed="false">Glacier</button>
+    <button class="txt" data-m="2" type="button" aria-pressed="false">Cinder</button>
+    <button class="txt" data-m="3" type="button" aria-pressed="false">Jovian</button>
+    <button class="txt" data-m="4" type="button" aria-pressed="false">Ringed</button>
+  </div>
+  <div class="group" role="group" aria-label="Cycle, fullscreen and sound">
+    <button class="txt" id="light" type="button" title="Drag to move the sun" aria-pressed="false">Light</button>
+    <button class="txt" id="cycle" type="button" title="Visit every world in turn" aria-pressed="true">Cycle</button>
+    <button class="txt" id="full" type="button" title="Fullscreen">Full</button>
+    <span class="sep"></span>
+    <button class="txt" id="sound" type="button" aria-pressed="true"><span class="eq" aria-hidden="true"><span></span><span></span><span></span></span><span id="soundLabel">Sound on</span></button>
+  </div>
+</div>
+
+<script>(function(){try{document.querySelectorAll('link[rel~="icon"],link[rel="apple-touch-icon"]').forEach(function(e){document.head.appendChild(e)})}catch(e){}})();</script>
+<script>
+(() => {
+  const FRAG = `precision highp float;
+uniform vec2 R; uniform float T; uniform float F; uniform float focal;
+uniform vec3 camPos; uniform vec3 camR; uniform vec3 camU; uniform vec3 camF;
+uniform vec3 sunDir; uniform float world; uniform float spin;
+uniform vec4 pg[4];
+
+const float TILT = 0.41;
+
+float h31(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float n3(vec3 x){
+  vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(h31(i), h31(i + vec3(1, 0, 0)), f.x), mix(h31(i + vec3(0, 1, 0)), h31(i + vec3(1, 1, 0)), f.x), f.y),
+             mix(mix(h31(i + vec3(0, 0, 1)), h31(i + vec3(1, 0, 1)), f.x), mix(h31(i + vec3(0, 1, 1)), h31(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+}
+float fbm3(vec3 p){ float a = 0.5, s = 0.0; for (int i = 0; i < 5; i++){ s += a * n3(p); p = p * 2.03 + vec3(1.7, 9.2, 3.1); a *= 0.5; } return s; }
+float fbm2(vec3 p){ float a = 0.5, s = 0.0; for (int i = 0; i < 3; i++){ s += a * n3(p); p = p * 2.03 + vec3(1.7, 9.2, 3.1); a *= 0.5; } return s; }
+
+vec3 toPl(vec3 v){
+  float ct = cos(TILT), st = sin(TILT);
+  v = vec3(ct * v.x - st * v.y, st * v.x + ct * v.y, v.z);
+  float c = cos(spin), s = sin(spin);
+  return vec3(c * v.x - s * v.z, v.y, s * v.x + c * v.z);
+}
+vec2 sph(vec3 ro, vec3 rd, float r){
+  float b = dot(ro, rd), c = dot(ro, ro) - r * r, h = b * b - c;
+  if (h < 0.0) return vec2(-1.0);
+  h = sqrt(h); return vec2(-b - h, -b + h);
+}
+
+vec3 space(vec3 rd){
+  vec3 col = vec3(0.0015, 0.002, 0.006);
+  vec3 sp = rd * 230.0; vec3 id = floor(sp); float h = h31(id);
+  float st = smoothstep(0.972, 1.0, h) * smoothstep(0.55, 0.0, length(fract(sp) - 0.5));
+  col += vec3(0.8, 0.86, 1.0) * st * (0.5 + 0.9 * h31(id + 7.0));
+  sp = rd * 640.0; id = floor(sp); h = h31(id + 3.0);
+  col += vec3(0.7, 0.75, 0.9) * smoothstep(0.94, 1.0, h) * smoothstep(0.5, 0.0, length(fract(sp) - 0.5)) * 0.5;
+  vec3 nm = normalize(vec3(0.3, 0.9, -0.3));
+  float band = exp(-pow(dot(rd, nm) / 0.2, 2.0));
+  float d = fbm3(rd * 5.0);
+  col += vec3(0.33, 0.36, 0.58) * band * (0.08 + d * 0.55) * 0.55 + vec3(0.55, 0.3, 0.22) * band * pow(d, 3.0) * 0.35;
+  return col;
+}
+
+void worldParams(out vec3 atm, out float amt, out float rk){
+  if (world < 0.5){ atm = vec3(0.22, 0.48, 1.0); amt = 1.0; rk = 34.0; }
+  else if (world < 1.5){ atm = vec3(0.55, 0.72, 1.0); amt = 0.35; rk = 55.0; }
+  else if (world < 2.5){ atm = vec3(1.0, 0.38, 0.1); amt = 0.7; rk = 38.0; }
+  else if (world < 3.5){ atm = vec3(0.9, 0.68, 0.48); amt = 0.5; rk = 30.0; }
+  else { atm = vec3(0.95, 0.84, 0.6); amt = 0.5; rk = 30.0; }
+}
+
+// the rings, a flat disc in the planet's equatorial plane
+vec4 ringAt(vec3 ro, vec3 rd, out float tr){
+  vec3 rn = vec3(sin(TILT), cos(TILT), 0.0);
+  float dn = dot(rd, rn); tr = -1.0;
+  if (abs(dn) < 1e-4) return vec4(0.0);
+  float t = -dot(ro, rn) / dn;
+  if (t <= 0.0) return vec4(0.0);
+  vec3 p = ro + rd * t; float r = length(p);
+  if (r < 1.32 || r > 2.5) return vec4(0.0);
+  tr = t;
+  float x = (r - 1.32) / 1.18;
+  float bands = 0.55 + 0.25 * sin(r * 46.0) + 0.2 * sin(r * 131.0 + 1.0) + 0.25 * (n3(vec3(r * 60.0, 1.0, 2.0)) - 0.5);
+  float dens = bands * smoothstep(0.0, 0.05, x) * (1.0 - smoothstep(0.93, 1.0, x));
+  dens *= 1.0 - 0.9 * smoothstep(0.015, 0.0, abs(x - 0.62)) - 0.7 * smoothstep(0.03, 0.0, abs(x - 0.88));
+  dens *= 0.55 + 0.5 * smoothstep(0.0, 0.5, x);
+  // the planet's shadow falls across the rings
+  vec2 sh = sph(p, sunDir, 1.0);
+  float lit = (sh.x > 0.0 || (sh.x < 0.0 && sh.y > 0.0)) ? 0.06 : 1.0;
+  float fw = pow(max(dot(rd, sunDir), 0.0), 3.0);
+  vec3 base = mix(vec3(0.62, 0.5, 0.36), vec3(0.9, 0.8, 0.62), bands);
+  vec3 col = base * (lit * (0.35 + 1.4 * abs(dot(sunDir, rn)) * 0.7 + 0.3) + 0.01) + vec3(1.0, 0.85, 0.6) * fw * lit * 0.6 * dens;
+  return vec4(col, clamp(dens * 0.92, 0.0, 0.95));
+}
+float ringShadowOnPlanet(vec3 p){
+  vec3 rn = vec3(sin(TILT), cos(TILT), 0.0);
+  float dn = dot(sunDir, rn);
+  if (abs(dn) < 1e-3) return 1.0;
+  float t = -dot(p, rn) / dn;
+  if (t <= 0.0) return 1.0;
+  vec3 q = p + sunDir * t; float r = length(q);
+  if (r < 1.32 || r > 2.5) return 1.0;
+  float x = (r - 1.32) / 1.18;
+  float d = 0.55 + 0.25 * sin(r * 46.0) + 0.2 * sin(r * 131.0 + 1.0);
+  d *= smoothstep(0.0, 0.05, x) * (1.0 - smoothstep(0.93, 1.0, x));
+  d *= 1.0 - 0.9 * smoothstep(0.015, 0.0, abs(x - 0.62));
+  return 1.0 - clamp(d * 0.85, 0.0, 0.9);
+}
+
+
+// a small companion in a tilted orbit
+void moonParams(out vec3 mp, out float mr, out vec3 mcol){
+  float a, orb;
+  if (world > 3.5){ orb = 3.0; mr = 0.17; a = T * 0.11 + 1.0; mcol = vec3(0.78, 0.8, 0.84); }
+  else if (world > 2.5){ orb = 1.95; mr = 0.12; a = T * 0.16 + 1.0; mcol = vec3(0.9, 0.72, 0.38); }
+  else if (world > 1.5){ orb = 1.8; mr = 0.1; a = T * 0.17 + 1.0; mcol = vec3(0.3, 0.26, 0.24); }
+  else if (world > 0.5){ orb = 1.8; mr = 0.1; a = T * 0.17 + 1.0; mcol = vec3(0.7, 0.76, 0.82); }
+  else { orb = 1.9; mr = 0.12; a = T * 0.15 + 1.0; mcol = vec3(0.62, 0.6, 0.58); }
+  float inc = 0.55;
+  mp = orb * vec3(cos(a), -sin(a) * sin(inc), sin(a) * cos(inc));
+}
+vec3 moonShade(vec3 Pm, vec3 mp, float mr, vec3 mcol, vec3 L, vec3 sunCol, vec3 atm){
+  vec3 Nm = normalize(Pm - mp);
+  vec3 q = Nm * 7.0 + vec3(3.0);
+  float c1 = fbm3(q), c2 = 1.0 - abs(2.0 * n3(Nm * 16.0) - 1.0);
+  float tex = 0.55 + 0.5 * c1 - 0.18 * smoothstep(0.55, 0.9, c2) * (0.6 + 0.4 * c1);
+  tex *= 0.8 + 0.4 * smoothstep(0.4, 0.7, fbm2(Nm * 3.0 + 1.0));
+  float nd = dot(Nm, L);
+  float s = dot(-Pm, L); float sh = 1.0;
+  if (s > 0.0){ float d = length(Pm + L * s); sh = smoothstep(0.88, 1.12, d); }
+  vec3 c = mcol * tex * (sunCol * pow(max(nd, 0.0), 0.85) * sh) + mcol * tex * (atm * 0.03 + 0.004);
+  c += atm * 0.05 * pow(1.0 - max(dot(Nm, normalize(Pm - mp) ), 0.0), 2.0);
+  return c;
+}
+void pingFx(vec3 Pl, out float wave, out float flash, out float swirl, out float spiral){
+  wave = 0.0; flash = 0.0; swirl = 0.0; spiral = 0.0;
+  for (int i = 0; i < 4; i++){
+    vec4 p = pg[i];
+    if (p.w < 0.0) continue;
+    float d = acos(clamp(dot(Pl, p.xyz), -1.0, 1.0)), age = p.w;
+    float rr = age * 0.4;
+    float e1 = (d - rr) / 0.028, e2 = (d - rr * 0.62) / 0.02;
+    wave += exp(-e1 * e1) * exp(-age * 0.6) + 0.5 * exp(-e2 * e2) * exp(-age * 0.8);
+    flash += exp(-d * d / 0.003) * exp(-age * 1.4);
+    float sw = exp(-d * d / 0.06) * smoothstep(0.0, 0.8, age) * exp(-age * 0.075);
+    vec3 a = cross(p.xyz, vec3(0.0, 1.0, 0.0)); if (dot(a, a) < 1e-4) a = vec3(1.0, 0.0, 0.0); a = normalize(a);
+    vec3 b = cross(p.xyz, a);
+    float ang = atan(dot(Pl, b), dot(Pl, a));
+    float sp = 0.5 + 0.5 * sin(ang * 2.0 + d * 34.0 - age * 0.7);
+    spiral = (swirl * spiral + sw * sp) / max(swirl + sw, 1e-4);
+    swirl += sw;
+  }
+}
+
+void main(){
+  vec2 ndc = (gl_FragCoord.xy / R) * 2.0 - 1.0;
+  float asp = R.x / R.y;
+  vec3 ro = camPos;
+  vec3 rd = normalize(camF * focal + camR * ndc.x * asp + camU * ndc.y);
+  vec3 atm; float amt, rk; worldParams(atm, amt, rk);
+  vec3 sunCol = vec3(1.0, 0.95, 0.88) * 2.4;
+  vec3 L = sunDir;
+  vec2 t = sph(ro, rd, 1.0);
+  bool hit = t.x > 0.0;
+  vec3 mp; float mr; vec3 mcol; moonParams(mp, mr, mcol);
+  vec2 tm = sph(ro - mp, rd, mr);
+  bool moonHit = tm.x > 0.0 && (!hit || tm.x < t.x);
+  vec3 col;
+  if (moonHit){
+    vec3 Pm = ro + rd * tm.x;
+    col = moonShade(Pm, mp, mr, mcol, L, sunCol, atm);
+    float fm = pow(1.0 - max(dot(normalize(Pm - mp), -rd), 0.0), 3.0);
+    col += atm * 0.04 * fm;
+  } else if (!hit){
+    col = space(rd);
+    float sd = max(dot(rd, L), 0.0);
+    col += vec3(1.0, 0.92, 0.8) * (pow(sd, 6000.0) * 60.0 + pow(sd, 260.0) * 1.2 + pow(sd, 16.0) * 0.12);
+    // light bent round the edge of the planet
+    float b = -dot(ro, rd); vec3 q = ro + rd * b; float h = length(q);
+    if (h < 1.12 && b > 0.0){
+      vec3 nq = q / max(h, 1e-3);
+      float alt = max(h - 1.0, 0.0);
+      float ndl = dot(nq, L);
+      float lit = smoothstep(-0.35, 0.45, ndl);
+      float tw = exp(-pow(ndl / 0.22, 2.0));
+      vec3 ac = mix(atm, vec3(1.0, 0.42, 0.16), tw * 0.65);
+      float fall = exp(-alt * rk);
+      float fwd = pow(max(dot(rd, L), 0.0), 8.0) * exp(-alt * rk * 0.8);
+      col += ac * amt * fall * (0.1 + 1.5 * lit) * 1.15 + vec3(1.0, 0.8, 0.55) * fwd * amt * 2.0;
+    }
+  } else {
+    vec3 P = ro + rd * t.x, N = P;
+    vec3 Pl = toPl(P), Ll = toPl(L);
+    float ndl = dot(N, L);
+    float day = smoothstep(-0.06, 0.3, ndl);
+    float tw = exp(-pow(ndl / 0.14, 2.0));
+    vec3 surf = vec3(0.0); vec3 emis = vec3(0.0); float spec = 0.0; float cloud = 0.0; float landMask = 0.0; float ice = 0.0;
+    if (world < 0.5){
+      float h = fbm3(Pl * 2.3 + vec3(3.0, 1.0, 7.0));
+      float sea = 0.5;
+      landMask = smoothstep(sea, sea + 0.006, h);
+      float e = clamp((h - sea) / (1.0 - sea) * 1.7, 0.0, 1.0);
+      float lat = abs(Pl.y);
+      ice = smoothstep(0.8, 0.9, lat + (fbm2(Pl * 6.0) - 0.5) * 0.14);
+      float moist = fbm2(Pl * 3.3 + 9.0);
+      float dry = smoothstep(0.48, 0.66, fbm2(Pl * 2.0 + vec3(5.0)) * (1.15 - lat * 0.5) + 0.05);
+      vec3 veg = mix(vec3(0.04, 0.17, 0.06), vec3(0.2, 0.3, 0.09), moist);
+      vec3 land = mix(veg, vec3(0.6, 0.45, 0.26), dry);
+      land = mix(land, vec3(0.38, 0.35, 0.33), smoothstep(0.32, 0.6, e));
+      land = mix(land, vec3(0.93), smoothstep(0.62, 0.85, e));
+      vec3 ocean = mix(vec3(0.004, 0.028, 0.115), vec3(0.04, 0.34, 0.4), smoothstep(0.5, 0.34, h) * 0.95 + 0.1 * smoothstep(0.52, 0.5, h));
+      ocean *= 0.82 + 0.4 * fbm2(Pl * 5.0 + 11.0);
+      float hb = fbm3((Pl + Ll * 0.01) * 2.3 + vec3(3.0, 1.0, 7.0));
+      float relief = clamp((h - hb) * 55.0, -1.0, 1.0) * landMask * (1.0 - ice);
+      surf = mix(ocean, land, landMask);
+      surf = mix(surf, vec3(0.9, 0.94, 1.0), ice);
+      surf *= 1.0 + 0.55 * relief;
+      float cl = fbm3(Pl * 2.6 + fbm2(Pl * 1.5 + vec3(T * 0.01)) * 1.6 + vec3(T * 0.004, 0.0, 0.0));
+      cloud = smoothstep(0.46, 0.7, cl) * 0.95;
+      float cs = fbm2(Pl * 2.6 + Ll * 0.09 + vec3(T * 0.004, 0.0, 0.0) + fbm2(Pl * 1.5 + vec3(T * 0.01)) * 1.6);
+      surf *= 1.0 - 0.55 * smoothstep(0.46, 0.7, cs) * (1.0 - cloud);
+      spec = pow(max(dot(reflect(-L, N), -rd), 0.0), 90.0) * (1.0 - landMask) * (1.0 - ice) * (1.0 - cloud) * 0.9;
+      float pop = smoothstep(0.52, 0.72, fbm2(Pl * 9.0));
+      float spark = smoothstep(0.58, 0.85, n3(Pl * 95.0)) + 0.5 * smoothstep(0.7, 0.9, n3(Pl * 200.0));
+      float ay = abs(Pl.y), nightA = 1.0 - smoothstep(-0.1, 0.12, ndl);
+      float curt = pow(n3(vec3(atan(Pl.x, Pl.z) * 7.0, ay * 20.0 + T * 0.15, T * 0.2)), 1.5) * (0.5 + 0.8 * n3(vec3(atan(Pl.x, Pl.z) * 2.0, T * 0.1, 3.0)));
+      float aband = smoothstep(0.82, 0.9, ay) * (1.0 - smoothstep(0.94, 0.985, ay));
+      vec3 auroraC = mix(vec3(0.15, 1.0, 0.5), vec3(0.6, 0.25, 0.95), smoothstep(0.88, 0.97, ay));
+      emis = auroraC * curt * aband * nightA * 1.4;
+      emis += vec3(1.0, 0.72, 0.38) * pop * spark * landMask * (1.0 - ice) * (1.0 - cloud * 0.85) * 1.7 * (1.0 - smoothstep(-0.12, 0.08, ndl));
+      emis *= 1.0; 
+    } else if (world < 1.5){
+      float h = fbm3(Pl * 3.0);
+      vec3 base = mix(vec3(0.72, 0.8, 0.88), vec3(0.96, 0.98, 1.0), h);
+      base = mix(base, vec3(0.52, 0.7, 0.88), smoothstep(0.5, 0.75, fbm2(Pl * 1.8 + 4.0)) * 0.6);
+      float w = fbm3(Pl * 2.0 + fbm2(Pl * 4.0) * 0.9);
+      float wv = 0.012 + 0.03 * fbm2(Pl * 9.0);
+      float crack = smoothstep(wv, 0.0, abs(w - 0.5));
+      float w2 = fbm2(Pl * 7.5 + vec3(2.0));
+      float crack2 = smoothstep(0.012 + 0.015 * n3(Pl * 20.0), 0.0, abs(w2 - 0.5));
+      float mott = fbm3(Pl * 14.0);
+      base *= 0.9 + 0.2 * mott;
+      surf = mix(base, vec3(0.55, 0.36, 0.26), clamp(crack * (0.45 + 0.4 * mott) + crack2 * 0.3, 0.0, 0.8));
+      float hb = fbm3((Pl + Ll * 0.03) * 3.0);
+      surf *= 1.0 + clamp((h - hb) * 7.0, -0.22, 0.22);
+      spec = pow(max(dot(reflect(-L, N), -rd), 0.0), 26.0) * 0.35;
+    } else if (world < 2.5){
+      float h = fbm3(Pl * 5.0);
+      surf = vec3(0.07, 0.04, 0.03) * (0.3 + 1.2 * h) * (0.7 + 0.6 * n3(Pl * 30.0));
+      float hb = fbm3((Pl + Ll * 0.008) * 5.0);
+      surf *= 1.0 + clamp((h - hb) * 70.0, -0.7, 0.7);
+      float w = fbm3(Pl * 2.6 + fbm2(Pl * 5.0) * 0.55);
+      float cw = 0.02 + 0.05 * fbm2(Pl * 7.0);
+      float crack = smoothstep(cw, 0.0, abs(w - 0.5));
+      float w2 = fbm2(Pl * 8.0 + vec3(3.0));
+      float vein = smoothstep(0.04, 0.0, abs(w2 - 0.5)) * 0.6;
+      float pulse = 0.85 + 0.15 * sin(T * 0.8 + w * 40.0);
+      float pool = smoothstep(0.7, 0.82, fbm2(Pl * 3.1 + 5.0));
+      emis = (vec3(1.0, 0.3, 0.04) * (crack + vein) * 2.6 + vec3(1.0, 0.55, 0.12) * pool * 1.5 + vec3(1.0, 0.8, 0.3) * crack * crack * 1.2) * pulse;
+    } else {
+      float y = Pl.y;
+      float lonFlow = T * (0.012 + 0.02 * (1.0 - abs(y)));
+      vec3 q = vec3(Pl.x * 2.4 + lonFlow, y * 9.0, Pl.z * 2.4);
+      float wob = fbm3(q);
+      float bnd = y * (world < 3.5 ? 9.0 : 13.0) + wob * (world < 3.5 ? 2.6 : 1.1) + 0.5 * fbm2(vec3(Pl.x * 7.0 + lonFlow * 2.0, y * 12.0, Pl.z * 7.0));
+      float bv = 0.5 + 0.5 * sin(bnd * 3.14159);
+      float eddy = fbm3(vec3(Pl.x * 13.0 + lonFlow * 3.0, y * 34.0, Pl.z * 13.0)) * (1.0 - abs(bv * 2.0 - 1.0));
+      bv = clamp(bv + (eddy - 0.2) * 0.55, 0.0, 1.0);
+      if (world < 3.5){
+        surf = mix(vec3(0.9, 0.78, 0.6), vec3(0.58, 0.34, 0.2), bv);
+        surf = mix(surf, vec3(0.45, 0.18, 0.1), smoothstep(0.58, 0.85, fbm3(vec3(Pl.x * 4.0 + lonFlow * 1.4, y * 16.0, Pl.z * 4.0))) * 0.45);
+        surf = mix(surf, vec3(0.95, 0.9, 0.82), smoothstep(0.7, 0.9, fbm2(vec3(Pl.x * 6.0 - lonFlow, y * 26.0, Pl.z * 6.0))) * 0.35);
+        vec3 c0 = normalize(vec3(0.2, -0.3, 0.95)); vec3 dv = (Pl - c0) * vec3(1.0, 2.3, 1.0); float dd = length(dv);
+        float sw = atan(dv.y, dv.x * 0.8 + dv.z * 0.6) + dd * 16.0 - T * 0.15;
+        vec3 storm = mix(vec3(0.62, 0.22, 0.12), vec3(0.88, 0.5, 0.32), 0.5 + 0.5 * sin(sw * 1.5));
+        surf = mix(surf, storm, smoothstep(0.34, 0.12, dd) * 0.95);
+      } else {
+        surf = mix(vec3(0.93, 0.83, 0.64), vec3(0.72, 0.58, 0.4), bv * 0.8);
+        surf = mix(surf, vec3(0.97, 0.9, 0.76), smoothstep(0.55, 0.85, fbm2(vec3(Pl.x * 5.0 + lonFlow, y * 20.0, Pl.z * 5.0))) * 0.35);
+        surf *= 1.0 - 0.18 * smoothstep(0.6, 1.0, abs(y));
+      }
+    }
+    float pw, pf, ps, pspi; pingFx(Pl, pw, pf, ps, pspi);
+    if (world < 0.5){ cloud = clamp(cloud + ps * (0.25 + 0.75 * pspi) * 0.95, 0.0, 1.0); emis += vec3(0.55, 0.85, 1.0) * (pw * 0.9 + pf * 2.0); }
+    else if (world < 1.5){ surf = mix(surf, vec3(0.78, 0.95, 1.0), clamp(ps * (0.3 + 0.7 * pspi), 0.0, 0.9)); emis += vec3(0.5, 0.85, 1.0) * (pw * 1.1 + pf * 2.5); }
+    else if (world < 2.5){ emis += vec3(1.0, 0.45, 0.08) * (ps * (0.35 + 0.9 * pspi) * 2.2 + pf * 5.0) + vec3(1.0, 0.7, 0.3) * pw * 1.2; }
+    else if (world < 3.5){ surf = mix(surf, mix(vec3(0.6, 0.2, 0.1), vec3(0.96, 0.8, 0.62), pspi), clamp(ps * 1.1, 0.0, 0.95)); emis += vec3(1.0, 0.8, 0.55) * (pw * 0.7 + pf * 1.5) + vec3(0.8, 0.4, 0.22) * ps * (0.3 + pspi) * 0.22; }
+    else { surf = mix(surf, mix(vec3(0.62, 0.42, 0.26), vec3(0.99, 0.94, 0.82), pspi), clamp(ps * 1.1, 0.0, 0.95)); emis += vec3(1.0, 0.9, 0.65) * (pw * 0.7 + pf * 1.5) + vec3(0.8, 0.6, 0.4) * ps * (0.3 + pspi) * 0.22; }
+    float shadowRing = (world > 3.5) ? ringShadowOnPlanet(P) : 1.0;
+    { float ss = dot(mp - P, L); if (ss > 0.0){ float dd = length(P + L * ss - mp); shadowRing *= 1.0 - 0.9 * smoothstep(mr * 1.5, mr * 0.55, dd); } }
+    float diff = max(ndl, 0.0) * (0.12 + 0.88 * smoothstep(0.0, 0.5, ndl) + 0.0);
+    diff = pow(max(ndl, 0.0), 0.8);
+    vec3 amb = atm * 0.012 + vec3(0.003);
+    vec3 lit = surf * (sunCol * diff * shadowRing + amb);
+    if (world < 0.5){
+      vec3 cloudCol = vec3(1.0) * (sunCol * diff * shadowRing * 0.95 + atm * 0.01);
+      lit = mix(lit, cloudCol, cloud);
+      emis *= 1.0;
+    }
+    lit += sunCol * spec * 0.7 * (1.0 - cloud);
+    // dusk and dawn along the terminator
+    lit += atm * tw * 0.07 * amt * (0.5 + 0.5 * (world < 0.5 ? 1.0 : 0.0)) * (world < 0.5 ? (1.0 + 2.0 * cloud) : 1.0);
+    lit += vec3(1.0, 0.4, 0.12) * tw * 0.035 * (world < 0.5 ? (0.3 + cloud) : 0.0) * smoothstep(-0.05, 0.1, ndl);
+    col = lit + emis;
+    // the air at the edge of the disc
+    float fr = pow(1.0 - max(dot(N, -rd), 0.0), 3.2);
+    float litA = smoothstep(-0.25, 0.5, ndl) + tw * 0.4;
+    col += atm * amt * fr * (0.12 + 1.6 * litA) * (world < 0.5 ? 1.0 : 0.8) * 0.9;
+    col += vec3(1.0, 0.42, 0.14) * tw * fr * amt * 0.5;
+  }
+  if (world > 3.5){
+    float tr; vec4 rg = ringAt(ro, rd, tr);
+    float tOp = hit ? t.x : 1e9; if (moonHit) tOp = tm.x;
+    if (tr > 0.0 && tr < tOp) col = mix(col, rg.rgb, rg.a);
+  }
+  // lens: a faint streak and ghosts when the sun is in front of us
+  {
+    vec3 sv = vec3(dot(L, camR), dot(L, camU), dot(L, camF));
+    if (sv.z > 0.05){
+      vec2 s2 = vec2(sv.x / sv.z * focal / asp, sv.y / sv.z * focal);
+      float occ = sph(ro, L, 1.0).x > 0.0 ? 0.35 : 1.0;
+      vec2 dd = (ndc - s2) * vec2(asp, 1.0);
+      float k = smoothstep(0.05, 0.5, sv.z) * occ;
+      col += vec3(1.0, 0.86, 0.66) * exp(-abs(dd.y) * 55.0) * exp(-abs(dd.x) * 1.5) * 0.09 * k;
+      vec2 g1 = (ndc + s2 * 0.55) * vec2(asp, 1.0), g2 = (ndc + s2 * 1.25) * vec2(asp, 1.0);
+      col += vec3(0.4, 0.6, 1.0) * exp(-dot(g1, g1) * 70.0) * 0.05 * k + vec3(1.0, 0.6, 0.3) * exp(-dot(g2, g2) * 140.0) * 0.06 * k;
+    }
+  }
+  col = 1.0 - exp(-col * 1.1);
+  col = mix(col, col * col * (3.0 - 2.0 * col), 0.18);
+  vec2 uv = ndc * vec2(asp, 1.0) * 0.5;
+  col *= 1.0 - 0.5 * dot(uv, uv);
+  col += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233)) + T) * 43758.5453) - 0.5) / 140.0;
+  gl_FragColor = vec4(col * F, 1.0);
+}
+`;
+  const canvas = document.getElementById("view");
+  const gl = canvas.getContext("webgl", { antialias: false, alpha: false, powerPreference: "high-performance" });
+  if (!gl) { document.getElementById("fallback").style.display = "flex"; return; }
+  const compile = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { console.error(gl.getShaderInfoLog(s)); return null; } return s; };
+  let fsrc = FRAG;
+  const hp = gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT);
+  if (!hp || hp.precision === 0) fsrc = fsrc.replace("precision highp float;", "precision mediump float;");
+  const prog = gl.createProgram();
+  gl.attachShader(prog, compile(gl.VERTEX_SHADER, "attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}"));
+  const fsh = compile(gl.FRAGMENT_SHADER, fsrc);
+  if (!fsh) { document.getElementById("fallback").style.display = "flex"; return; }
+  gl.attachShader(prog, fsh); gl.linkProgram(prog); gl.useProgram(prog);
+  const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(prog, "a"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  const U = {}; ["R", "T", "F", "focal", "camPos", "camR", "camU", "camF", "sunDir", "world", "spin", "pg"].forEach(k => { U[k] = gl.getUniformLocation(prog, k); });
+
+  /* The five worlds, with each one's real radius so the readout can give an honest altitude. */
+  const WORLDS = [
+    { name: "Terra",   cap: "Ocean world",   km: 6371 },
+    { name: "Glacier", cap: "Ice moon",      km: 1561 },
+    { name: "Cinder",  cap: "Volcanic moon", km: 1822 },
+    { name: "Jovian",  cap: "Gas giant",     km: 69911 },
+    { name: "Ringed",  cap: "Ringed giant",  km: 58232 }
+  ];
+  const NW = WORLDS.length;
+  const card = document.getElementById("card"), caption = document.getElementById("caption"), prog_ = document.getElementById("prog");
+  const modeBtns = [...document.querySelectorAll(".modes .txt")], cycleBtn = document.getElementById("cycle");
+
+  /* ============ STATE ============ */
+  let T = 0, F = 0, world = 0, target = 0;
+  const cam = { yaw: 0.25, pitch: 0.2, dist: 2.7, baseDist: 2.7, vy: 0, vp: 0, drag: false, zoom: 0 };
+  const trans = { phase: "idle", t: 0 };
+  let cycleOn = true, dwell = 0, capTimer = 0, lit = 0.5;
+  const DWELL = 22;
+  const fmtN = n => Math.round(n).toLocaleString("en-US");
+  function baseDistFor(i) { return i === 4 ? 3.9 : 2.7; }
+
+  function showWorld(i) {
+    modeBtns.forEach((b, j) => b.setAttribute("aria-pressed", j === i ? "true" : "false"));
+    card.textContent = WORLDS[i].name;
+    card.classList.remove("show"); void card.offsetWidth; card.classList.add("show");
+  }
+  function setWorld(i, fromUser) {
+    i = ((i % NW) + NW) % NW;
+    if (fromUser && cycleOn) setCycle(false);
+    if (i === target && trans.phase === "idle") return;
+    target = i; dwell = 0; trans.phase = "out"; trans.t = 0;
+    showWorld(i); Sound.setWorld(i);
+  }
+  function setCycle(on) {
+    cycleOn = on; dwell = 0;
+    cycleBtn.setAttribute("aria-pressed", on ? "true" : "false");
+    prog_.classList.toggle("on", on);
+    if (!on) prog_.style.transform = "scaleX(0)";
+  }
+  modeBtns.forEach(b => b.addEventListener("click", () => setWorld(+b.dataset.m, true)));
+  cycleBtn.addEventListener("click", () => setCycle(!cycleOn));
+  prog_.classList.add("on");
+
+  /* ============ INPUT ============
+     Drag turns the planet, wheel or pinch moves closer. Tap or click the surface to start a disturbance there.
+     Light mode: dragging moves the sun instead. Hovering reads out the real latitude, longitude and local time. */
+  const probe = document.getElementById("probe"), reticle = document.getElementById("reticle"), lightBtn = document.getElementById("light");
+  const rad = 180 / Math.PI, clamp1 = v => Math.max(-1, Math.min(1, v));
+  const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  let lightMode = false, saz = 0.9, sel = 0.28 * Math.sin(1), sun = [0, 0, 1], spinNow = 1, focalNow = 1.7;
+  const view = { pos: [0, 0, 3], f: [0, 0, -1], r: [1, 0, 0], u: [0, 1, 0] };
+  let pings = [], hov = null, probeHold = 0;
+  function setLight(on) { lightMode = on; lightBtn.setAttribute("aria-pressed", on ? "true" : "false"); canvas.classList.toggle("light", on); if (on) clearProbe(); }
+  lightBtn.addEventListener("click", () => setLight(!lightMode));
+  function toPl(v) {
+    const ct = Math.cos(0.41), st = Math.sin(0.41), x = ct * v[0] - st * v[1], y = st * v[0] + ct * v[1], c = Math.cos(spinNow), s = Math.sin(spinNow);
+    return [c * x - s * v[2], y, s * x + c * v[2]];
+  }
+  function pickAt(cx, cy) {
+    const asp = canvas.width / canvas.height, nx = cx / innerWidth * 2 - 1, ny = 1 - cy / innerHeight * 2;
+    const d = norm([view.f[0] * focalNow + view.r[0] * nx * asp + view.u[0] * ny, view.f[1] * focalNow + view.r[1] * nx * asp + view.u[1] * ny, view.f[2] * focalNow + view.r[2] * nx * asp + view.u[2] * ny]);
+    const b = dot3(view.pos, d), c = dot3(view.pos, view.pos) - 1, h = b * b - c;
+    if (h < 0) return null;
+    const t = -b - Math.sqrt(h); if (t <= 0) return null;
+    return [view.pos[0] + d[0] * t, view.pos[1] + d[1] * t, view.pos[2] + d[2] * t];
+  }
+  function describe(P) {
+    const Pl = toPl(P), Ll = toPl(sun);
+    const lat = Math.asin(clamp1(Pl[1])) * rad, lonR = Math.atan2(Pl[0], Pl[2]), lon = lonR * rad, sunLon = Math.atan2(Ll[0], Ll[2]);
+    let hrs = (12 + (lonR - sunLon) * 12 / Math.PI) % 24; if (hrs < 0) hrs += 24;
+    const hh = Math.floor(hrs), mm = Math.floor((hrs - hh) * 60), el = Math.asin(clamp1(dot3(P, sun))) * rad;
+    const p2 = n => String(n).padStart(2, "0");
+    return Math.abs(lat).toFixed(1) + "° " + (lat >= 0 ? "N" : "S") + " · " + Math.abs(lon).toFixed(1) + "° " + (lon >= 0 ? "E" : "W") + " · Local " + p2(hh) + ":" + p2(mm) + " · " +
+      (Math.abs(el) < 1 ? "Sun on the horizon" : el > 0 ? "Sun " + Math.round(el) + "° up" : "Sun " + Math.round(-el) + "° below");
+  }
+  function clearProbe() { hov = null; probe.classList.remove("on"); reticle.classList.remove("on"); canvas.classList.remove("pick"); }
+  function updateHover() {
+    if (!hov || lightMode) return;
+    const P = pickAt(hov.x, hov.y);
+    if (!P) { probe.classList.remove("on"); reticle.classList.remove("on"); canvas.classList.remove("pick"); return; }
+    probe.textContent = describe(P); probe.classList.add("on"); reticle.classList.add("on"); canvas.classList.add("pick");
+  }
+  function placeReticle(x, y) { reticle.style.transform = "translate(" + x + "px," + y + "px)"; }
+  function tapAt(x, y) {
+    const P = pickAt(x, y); if (!P) return;
+    const Pl = toPl(P);
+    pings.push({ p: Pl, t0: T }); if (pings.length > 4) pings.shift();
+    hov = { x, y }; placeReticle(x, y); updateHover();
+    const lat = Math.asin(clamp1(Pl[1])) * rad;
+    Sound.touch(lat, Math.max(-0.9, Math.min(0.9, x / innerWidth * 2 - 1)));
+    probeHold = 4;
+  }
+  const pts = new Map(); let lastX = 0, lastY = 0, pinch = 0, down = null;
+  canvas.addEventListener("pointerdown", e => {
+    pts.set(e.pointerId, [e.clientX, e.clientY]); lastX = e.clientX; lastY = e.clientY; cam.drag = true; canvas.classList.add("drag");
+    down = pts.size === 1 ? { x: e.clientX, y: e.clientY, t: performance.now(), moved: false } : null;
+    try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+    if (pts.size === 2) { const a = [...pts.values()]; pinch = Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]); }
+  });
+  canvas.addEventListener("pointermove", e => {
+    if (!pts.has(e.pointerId)) {
+      if (e.pointerType === "mouse") { hov = { x: e.clientX, y: e.clientY }; placeReticle(e.clientX, e.clientY); updateHover(); }
+      return;
+    }
+    pts.set(e.pointerId, [e.clientX, e.clientY]);
+    if (pts.size >= 2) {
+      const a = [...pts.values()], d = Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]);
+      if (pinch) cam.zoom += Math.log(pinch / d) * 1.2; pinch = d; if (down) down.moved = true; return;
+    }
+    const dx = e.clientX - lastX, dy = e.clientY - lastY; lastX = e.clientX; lastY = e.clientY;
+    if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) { down.moved = true; clearProbe(); }
+    if (down && !down.moved) return;
+    if (lightMode) {
+      const k = 0.0055, v = norm([sun[0] + (view.r[0] * dx - view.u[0] * dy) * k, sun[1] + (view.r[1] * dx - view.u[1] * dy) * k, sun[2] + (view.r[2] * dx - view.u[2] * dy) * k]);
+      saz = Math.atan2(v[0], v[2]); sel = Math.max(-1.45, Math.min(1.45, Math.asin(clamp1(v[1])))); return;
+    }
+    const k = 0.0042 * Math.min(cam.dist, 4) / 2.7;
+    cam.yaw -= dx * k; cam.pitch += dy * k; cam.vy = -dx * k * 60; cam.vp = dy * k * 60;
+    cam.pitch = Math.max(-1.3, Math.min(1.3, cam.pitch));
+  });
+  const up = e => {
+    const had = pts.has(e.pointerId), n = pts.size;
+    pts.delete(e.pointerId); pinch = 0;
+    if (pts.size === 0) { cam.drag = false; canvas.classList.remove("drag"); }
+    if (had && n === 1 && down && !down.moved && performance.now() - down.t < 500 && !lightMode && e.type === "pointerup") tapAt(e.clientX, e.clientY);
+    if (pts.size === 0) down = null;
+  };
+  canvas.addEventListener("pointerup", up); canvas.addEventListener("pointercancel", up);
+  canvas.addEventListener("pointerleave", e => { if (e.pointerType === "mouse" && !pts.size) clearProbe(); });
+  canvas.addEventListener("wheel", e => { e.preventDefault(); cam.zoom += e.deltaY * 0.0012; }, { passive: false });
+  function toggleFull() {
+    try { if (document.fullscreenElement) document.exitFullscreen(); else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {}); } catch (e) {}
+  }
+  document.getElementById("full").addEventListener("click", toggleFull);
+
+  /* ============ SOUND ============
+     A low drone, a wordless choir that gets brighter the more of the planet is in sunlight, a few glass notes,
+     and a different texture for each world: wind, ice, lava, storm, ringing bowls. */
+  const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+  const Sound = (() => {
+    let ctx = null, on = false, wi = 0, timer = null, N_ = null, litNow = 0.5;
+    let nextChord = 0, chordStep = 0, nextNote = 0, nextTex = 0, nextCrack = 0;
+    const SC = { lyd: [0, 2, 4, 6, 7, 9, 11], aeol: [0, 2, 3, 5, 7, 8, 10], phry: [0, 1, 3, 5, 7, 8, 10], dor: [0, 2, 3, 5, 7, 9, 10], mixo: [0, 2, 4, 5, 7, 9, 10] };
+    const MS = [
+      { root: 50, scale: SC.lyd,  prog: [0, 4, 1, 3] },
+      { root: 52, scale: SC.aeol, prog: [0, 5, 2, 4] },
+      { root: 38, scale: SC.phry, prog: [0, 1, 5, 4] },
+      { root: 41, scale: SC.dor,  prog: [0, 3, 4, 5] },
+      { root: 45, scale: SC.mixo, prog: [0, 4, 3, 1] }
+    ];
+    const degNote = (M, d) => { const n = M.scale.length; return M.root + M.scale[((d % n) + n) % n] + 12 * Math.floor(d / n); };
+    const mk = (type, v) => { const g = ctx[type](); if (v !== undefined) g.gain.value = v; return g; };
+    function makeIR(seconds, decay) {
+      const len = Math.floor(ctx.sampleRate * seconds), b = ctx.createBuffer(2, len, ctx.sampleRate);
+      for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); let lp = 0; for (let i = 0; i < len; i++) { lp += ((Math.random() * 2 - 1) - lp) * 0.28; d[i] = lp * Math.pow(1 - i / len, decay); } }
+      return b;
+    }
+    function makeNoise(seconds) {
+      const len = Math.floor(ctx.sampleRate * seconds), b = ctx.createBuffer(1, len, ctx.sampleRate), d = b.getChannelData(0);
+      let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+      for (let i = 0; i < len; i++) {
+        const w = Math.random() * 2 - 1;
+        b0 = 0.99886 * b0 + w * 0.0555179; b1 = 0.99332 * b1 + w * 0.0750759; b2 = 0.969 * b2 + w * 0.153852;
+        b3 = 0.8665 * b3 + w * 0.3104856; b4 = 0.55 * b4 + w * 0.5329522; b5 = -0.7616 * b5 - w * 0.016898;
+        d[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.11; b6 = w * 0.115926;
+      }
+      const f = Math.floor(ctx.sampleRate * 0.05);
+      for (let i = 0; i < f; i++) { const k = i / f; d[len - f + i] = d[len - f + i] * (1 - k) + d[i] * k; }
+      return b;
+    }
+    const noiseSrc = off => { const s = ctx.createBufferSource(); s.buffer = N_.noise; s.loop = true; s.start(0, off); return s; };
+
+    function build() {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return false;
+      ctx = new AC();
+      const master = mk("createGain", 0), comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -20; comp.ratio.value = 3; comp.attack.value = 0.03; comp.release.value = 0.4;
+      master.connect(comp); comp.connect(ctx.destination);
+      const dry = mk("createGain", 0.9); dry.connect(master);
+      const rev = ctx.createConvolver(); rev.buffer = makeIR(8, 2.0);
+      const revOut = mk("createGain", 1.0); rev.connect(revOut); revOut.connect(master);
+      const send = mk("createGain", 0.65); send.connect(rev);
+      const dl = ctx.createDelay(3); dl.delayTime.value = 0.72;
+      const dlp = ctx.createBiquadFilter(); dlp.type = "lowpass"; dlp.frequency.value = 2600;
+      const fb = mk("createGain", 0.45), dIn = mk("createGain", 0.4);
+      dIn.connect(dl); dl.connect(dlp); dlp.connect(fb); fb.connect(dl); dlp.connect(send); dlp.connect(dry);
+      N_ = { noise: makeNoise(8) };
+      const M0 = MS[wi];
+      // the drone
+      const droneLP = ctx.createBiquadFilter(); droneLP.type = "lowpass"; droneLP.frequency.value = 300; droneLP.Q.value = 0.6;
+      const droneG = mk("createGain", 0.09); droneLP.connect(droneG); droneG.connect(dry); droneG.connect(send);
+      const d1 = ctx.createOscillator(); d1.type = "sawtooth"; d1.frequency.value = mtof(M0.root - 24);
+      const d2 = ctx.createOscillator(); d2.type = "sawtooth"; d2.frequency.value = mtof(M0.root - 24) * 1.006;
+      const d3 = ctx.createOscillator(); d3.type = "sine"; d3.frequency.value = mtof(M0.root - 36);
+      d1.connect(droneLP); d2.connect(droneLP); d3.connect(droneG); d1.start(); d2.start(); d3.start();
+      const dl1 = ctx.createOscillator(); dl1.frequency.value = 0.04; const dl1g = mk("createGain", 60); dl1.connect(dl1g); dl1g.connect(droneLP.frequency); dl1.start();
+      // the choir
+      const choirBus = mk("createGain", 0.4); choirBus.connect(dry); choirBus.connect(send);
+      const vow = ctx.createOscillator(); vow.frequency.value = 0.045; vow.start();
+      const tex = mk("createGain", 0); tex.connect(dry); tex.connect(send);
+      Object.assign(N_, { master, comp, dry, send, dIn, droneLP, droneG, d1, d2, d3, choirBus, vow, tex });
+      master.gain.setTargetAtTime(0.95, ctx.currentTime + 0.05, 1.2);
+      return true;
+    }
+    function applyWorld(fast) {
+      const M = MS[wi], t = ctx.currentTime, tc = fast ? 0.05 : 2.2;
+      N_.d1.frequency.setTargetAtTime(mtof(M.root - 24), t, tc); N_.d2.frequency.setTargetAtTime(mtof(M.root - 24) * 1.006, t, tc); N_.d3.frequency.setTargetAtTime(mtof(M.root - 36), t, tc);
+      // textures differ by world; the old ones fade as the new one comes in
+      if (N_.texNodes) { const old = N_.texNodes; old.g.gain.setTargetAtTime(0, t, 1.0); setTimeout(() => { try { old.stop(); } catch (e) {} }, 5000); }
+      N_.texNodes = makeTexture(wi);
+      N_.texNodes.g.gain.setValueAtTime(0, t); N_.texNodes.g.gain.setTargetAtTime(N_.texNodes.level, t, 2.0);
+    }
+    function makeTexture(i) {
+      const g = mk("createGain", 0), srcs = [], extras = [];
+      g.connect(N_.dry); g.connect(N_.send);
+      const add = (s) => { srcs.push(s); return s; };
+      if (i === 0) { // wind over the sea
+        const s = add(noiseSrc(0.5)), lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 650; s.connect(lp); lp.connect(g);
+        const l = ctx.createOscillator(); l.frequency.value = 0.07; const lg = mk("createGain", 250); l.connect(lg); lg.connect(lp.frequency); l.start(); extras.push(l);
+        return { g, level: 0.13, stop() { srcs.forEach(s => s.stop()); extras.forEach(o => o.stop()); } };
+      }
+      if (i === 1) { // thin, cold air
+        const s = add(noiseSrc(1.5)), hp = ctx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 4200; s.connect(hp); hp.connect(g);
+        return { g, level: 0.03, stop() { srcs.forEach(s => s.stop()); } };
+      }
+      if (i === 2) { // a deep rumble
+        const s = add(noiseSrc(2.5)), lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 110; lp.Q.value = 0.8; s.connect(lp); lp.connect(g);
+        const l = ctx.createOscillator(); l.frequency.value = 0.09; const lg = mk("createGain", 40); l.connect(lg); lg.connect(lp.frequency); l.start(); extras.push(l);
+        return { g, level: 0.42, stop() { srcs.forEach(s => s.stop()); extras.forEach(o => o.stop()); } };
+      }
+      if (i === 3) { // a storm roaring far below
+        const s = add(noiseSrc(3.5)), bp = ctx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 480; bp.Q.value = 1.4; s.connect(bp); bp.connect(g);
+        const l = ctx.createOscillator(); l.frequency.value = 0.055; const lg = mk("createGain", 280); l.connect(lg); lg.connect(bp.frequency); l.start(); extras.push(l);
+        return { g, level: 0.2, stop() { srcs.forEach(s => s.stop()); extras.forEach(o => o.stop()); } };
+      }
+      const s = add(noiseSrc(4.5)), lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 900; s.connect(lp); lp.connect(g); // dust in the rings
+      return { g, level: 0.04, stop() { srcs.forEach(s => s.stop()); } };
+    }
+    function chord(t) {
+      const M = MS[wi], d = M.prog[chordStep % M.prog.length]; chordStep++;
+      const len = 17, att = 5.5;
+      [d, d + 2, d + 4, d + 7].forEach((dd, i) => {
+        const f = mtof(degNote(M, dd) + 12);
+        const g = mk("createGain", 0); g.connect(N_.choirBus);
+        const amp = i === 0 ? 0.09 : 0.065;
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(amp, t + att); g.gain.setValueAtTime(amp, t + len - 2); g.gain.linearRampToValueAtTime(0, t + len + 5);
+        const f1 = ctx.createBiquadFilter(), f2 = ctx.createBiquadFilter();
+        f1.type = "bandpass"; f2.type = "bandpass"; f1.Q.value = 7; f2.Q.value = 9; f1.frequency.value = 600; f2.frequency.value = 1000;
+        // the vowel drifts slowly between "ah" and "oo"
+        const v1 = mk("createGain", 220), v2 = mk("createGain", 170); N_.vow.connect(v1); N_.vow.connect(v2); v1.connect(f1.frequency); v2.connect(f2.frequency);
+        const mix = mk("createGain", 1); f1.connect(mix); f2.connect(mix); mix.connect(g);
+        [-9, 9].forEach(c => { const o = ctx.createOscillator(); o.type = "sawtooth"; o.frequency.value = f; o.detune.value = c; o.connect(f1); o.connect(f2); o.start(t); o.stop(t + len + 5.2); });
+      });
+      return len;
+    }
+    function note(t, deg, vol) {
+      const M = MS[wi], f = mtof(degNote(M, deg));
+      const g = mk("createGain", 0); g.connect(N_.dry); g.connect(N_.send); g.connect(N_.dIn);
+      [[1, 1, "sine"], [2.0, 0.3, "sine"], [3.01, 0.1, "triangle"]].forEach(([r, a, ty]) => {
+        const o = ctx.createOscillator(); o.type = ty; o.frequency.value = f * r;
+        const eg = mk("createGain", 0); eg.gain.setValueAtTime(0, t); eg.gain.linearRampToValueAtTime(vol * a, t + 0.01); eg.gain.exponentialRampToValueAtTime(0.0001, t + 4.2 / Math.sqrt(r));
+        o.connect(eg); eg.connect(g); o.start(t); o.stop(t + 4.4);
+      });
+    }
+    function bowl(t) {
+      const M = MS[wi], f = mtof(degNote(M, [0, 2, 4][Math.floor(Math.random() * 3)] + 14));
+      [1, 2.76, 5.4, 8.93].forEach((r, i) => {
+        const o = ctx.createOscillator(); o.type = "sine"; o.frequency.value = f * r;
+        const g = mk("createGain", 0); g.connect(N_.dry); g.connect(N_.send);
+        const a = 0.05 / (1 + i * 1.6);
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(a, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 9 / (1 + i * 0.5));
+        o.connect(g); o.start(t); o.stop(t + 9.2);
+      });
+    }
+    function crackle(t) {
+      const s = ctx.createBufferSource(); s.buffer = N_.noise; s.loop = true; s.start(0, Math.random() * 6);
+      const bp = ctx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 900 + Math.random() * 2400; bp.Q.value = 2;
+      const g = mk("createGain", 0); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.1 + Math.random() * 0.1, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.05 + Math.random() * 0.06);
+      s.connect(bp); bp.connect(g); g.connect(N_.dry); g.connect(N_.send); s.stop(t + 0.2);
+    }
+    function ping(t) {
+      const M = MS[wi], f = mtof(degNote(M, [0, 2, 4, 5][Math.floor(Math.random() * 4)] + 21));
+      const o = ctx.createOscillator(); o.type = "sine"; o.frequency.value = f;
+      const g = mk("createGain", 0); g.connect(N_.dry); g.connect(N_.send); g.connect(N_.dIn);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.035, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + 2.2);
+      o.connect(g); o.start(t); o.stop(t + 2.4);
+    }
+    function tick() {
+      if (!on) return;
+      const now = ctx.currentTime;
+      if (now + 0.8 > nextChord) { const len = chord(Math.max(nextChord, now + 0.05)); nextChord = Math.max(nextChord, now) + len - 5; }
+      if (now + 0.4 > nextNote) {
+        const pent = [0, 1, 2, 4, 5][Math.floor(Math.random() * 5)], b = Math.max(nextNote, now);
+        note(b, pent + 14, 0.045 + 0.03 * litNow);
+        nextNote = b + (4 + Math.random() * 5) / (0.35 + litNow);
+      }
+      if (wi === 4 && now + 0.4 > nextTex) { bowl(Math.max(nextTex, now)); nextTex = Math.max(nextTex, now) + 10 + Math.random() * 8; }
+      if (wi === 1 && now + 0.4 > nextTex) { ping(Math.max(nextTex, now)); nextTex = Math.max(nextTex, now) + 2 + Math.random() * 4; }
+      if (wi === 2) while (nextCrack < now + 0.4) { crackle(Math.max(nextCrack, now)); nextCrack = Math.max(nextCrack, now) + 0.15 + Math.random() * 1.1; }
+    }
+    return {
+      get on() { return on; },
+      probe() { try { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false; const c = new AC(), ok = c.state === "running"; c.close(); return ok; } catch (e) { return false; } },
+      async start() {
+        if (on) return true;
+        try {
+          if (!ctx && !build()) return false;
+          await ctx.resume();
+          if (ctx.state !== "running") return false;
+          on = true; applyWorld(true);
+          const t = ctx.currentTime; nextChord = t + 0.1; nextNote = t + 5; nextTex = t + 6; nextCrack = t + 1; chordStep = 0;
+          N_.master.gain.cancelScheduledValues(t); N_.master.gain.setTargetAtTime(0.95, t, 1.0);
+          clearInterval(timer); timer = setInterval(tick, 200); tick();
+          return true;
+        } catch (e) { return false; }
+      },
+      stop() {
+        if (!ctx || !on) return;
+        on = false; clearInterval(timer);
+        const c = ctx, n = N_; ctx = null; N_ = null;
+        n.master.gain.cancelScheduledValues(c.currentTime); n.master.gain.setTargetAtTime(0, c.currentTime, 0.2);
+        setTimeout(() => { try { c.close(); } catch (e) {} }, 1200);
+      },
+      setWorld(i) {
+        wi = i; if (!on || !ctx) return;
+        applyWorld(false);
+        const now = ctx.currentTime; if (nextChord - now > 5) { nextChord = now + 2; chordStep = 0; }
+      },
+      // a tap on the surface: higher latitudes ring higher, and the sound is placed left or right where you touched
+      touch(lat, pan) {
+        if (!on || !ctx) return;
+        const t = ctx.currentTime + 0.02, M = MS[wi];
+        const f = mtof(degNote(M, 7 + Math.round((lat + 90) / 180 * 9)));
+        const pn = ctx.createStereoPanner(); pn.pan.value = pan; pn.connect(N_.dry); pn.connect(N_.send); pn.connect(N_.dIn);
+        const voice = (fr, partials, vol, dur, type) => partials.forEach(([r, a], i) => {
+          const o = ctx.createOscillator(); o.type = type || "sine"; o.frequency.value = fr * r;
+          const g = mk("createGain", 0); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * a, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + dur / (1 + i * 0.6));
+          o.connect(g); g.connect(pn); o.start(t); o.stop(t + dur + 0.1);
+        });
+        if (wi === 0) voice(f, [[1, 1], [2, 0.34], [3.01, 0.12]], 0.13, 4);
+        else if (wi === 1) { voice(f * 2, [[1, 1], [2.4, 0.3]], 0.09, 2.2); voice(f, [[1, 0.4]], 0.06, 3); }
+        else if (wi === 2) {
+          const o = ctx.createOscillator(); o.type = "sine"; o.frequency.setValueAtTime(95, t); o.frequency.exponentialRampToValueAtTime(34, t + 0.7);
+          const g = mk("createGain", 0); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.35, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 2.2);
+          o.connect(g); g.connect(pn); o.start(t); o.stop(t + 2.4);
+          for (let k = 0; k < 7; k++) crackle(t + 0.05 + k * 0.07 + Math.random() * 0.1);
+          voice(f * 0.5, [[1, 1]], 0.07, 3, "triangle");
+        } else if (wi === 3) {
+          const s = noiseSrc(Math.random() * 6), bp = ctx.createBiquadFilter(); bp.type = "bandpass"; bp.Q.value = 2; bp.frequency.setValueAtTime(260, t); bp.frequency.exponentialRampToValueAtTime(900, t + 1.6);
+          const g = mk("createGain", 0); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.22, t + 0.7); g.gain.exponentialRampToValueAtTime(0.0001, t + 3.4);
+          s.connect(bp); bp.connect(g); g.connect(pn); s.stop(t + 3.6);
+          voice(f, [[1, 1], [2, 0.2]], 0.08, 4, "triangle");
+        } else voice(f * 2, [[1, 1], [2.76, 0.5], [5.4, 0.25], [8.93, 0.12]], 0.09, 7);
+      },
+      // how much of the planet is in sunlight as seen from the camera, 0 to 1: the choir and the drone open up with it
+      update(l) {
+        litNow = l; if (!on || !ctx) return;
+        const t = ctx.currentTime;
+        N_.choirBus.gain.setTargetAtTime(0.12 + 0.8 * l, t, 0.6);
+        N_.droneLP.frequency.setTargetAtTime(150 + 650 * l, t, 0.6);
+        N_.droneG.gain.setTargetAtTime(0.11 - 0.04 * l, t, 0.6);
+      }
+    };
+  })();
+
+  const hint = document.getElementById("hint"), HINT_TEXT = hint.textContent;
+  const soundBtn = document.getElementById("sound"), soundLabel = document.getElementById("soundLabel");
+  let soundPending = true;
+  const GESTURES = ["pointerup", "click", "keydown", "touchend"];
+  function setSoundUi(on) { soundBtn.setAttribute("aria-pressed", on ? "true" : "false"); soundLabel.textContent = on ? "Sound on" : "Sound"; }
+  function hintNormal() { hint.textContent = HINT_TEXT; hint.classList.remove("pending", "quiet"); setTimeout(() => hint.classList.add("quiet"), 12000); }
+  function armGestures(on) { GESTURES.forEach(ev => (on ? window.addEventListener : window.removeEventListener).call(window, ev, onGesture, true)); }
+  function onGesture(e) {
+    if (!soundPending) return;
+    if (e.target && e.target.closest && e.target.closest("#sound")) return;
+    if (e.type === "keydown" && (e.key === "m" || e.key === "M")) return;
+    beginSound();
+  }
+  async function beginSound() {
+    armGestures(false); Sound.setWorld(target);
+    const ok = await Sound.start(); soundPending = false;
+    if (!ok) { soundBtn.setAttribute("aria-pressed", "false"); soundLabel.textContent = "No audio"; hintNormal(); return; }
+    setSoundUi(true); hintNormal();
+  }
+  async function toggleSound() {
+    if (soundPending) { soundPending = false; armGestures(false); hintNormal(); setSoundUi(false); return; }
+    if (Sound.on) Sound.stop(); else { Sound.setWorld(target); const ok = await Sound.start(); if (!ok) { soundLabel.textContent = "No audio"; return; } }
+    setSoundUi(Sound.on);
+  }
+  soundBtn.addEventListener("click", toggleSound);
+  if (Sound.probe()) beginSound();
+  else { hint.textContent = "Touch anywhere to start the sound"; hint.classList.add("pending"); armGestures(true); }
+  window.addEventListener("keydown", e => {
+    if (e.key >= "1" && e.key <= "5") setWorld(+e.key - 1, true);
+    else if (e.key === "ArrowRight") setWorld(target + 1, true);
+    else if (e.key === "ArrowLeft") setWorld(target - 1, true);
+    else if (e.key === "c" || e.key === "C") setCycle(!cycleOn);
+    else if (e.key === "l" || e.key === "L") setLight(!lightMode);
+    else if (e.key === " ") { e.preventDefault(); tapAt(innerWidth / 2 + (Math.random() - 0.5) * innerHeight * 0.3, innerHeight / 2 + (Math.random() - 0.5) * innerHeight * 0.3); }
+    else if (e.key === "m" || e.key === "M") toggleSound();
+    else if (e.key === "f" || e.key === "F") toggleFull();
+  });
+
+  /* ============ FRAME ============ */
+  let scale = 0.8, acc = 0, accN = 0, last = performance.now();
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(2, Math.floor(innerWidth * dpr * scale)), h = Math.max(2, Math.floor(innerHeight * dpr * scale));
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+  }
+  window.addEventListener("resize", resize);
+  const norm = v => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const ease = x => x * x * (3 - 2 * x);
+
+  function frame(now) {
+    let dt = (now - last) / 1000; last = now; if (!(dt > 0)) dt = 0.016; dt = Math.min(dt, 0.1);
+    acc += dt; accN++;
+    if (accN >= 40) { const avg = acc / accN; acc = 0; accN = 0; if (avg > 0.036 && scale > 0.4) { scale = Math.max(0.4, scale - 0.1); resize(); } else if (avg < 0.019 && scale < 1) { scale = Math.min(1, scale + 0.05); resize(); } }
+    T += dt; F = Math.min(1, F + dt * 0.45);
+
+    // moving between worlds: pull back and fade, change planet, come in again
+    let tf = 1, dm = 1;
+    if (trans.phase === "out") { trans.t += dt / 0.8; const e = ease(Math.min(1, trans.t)); tf = 1 - e; dm = 1 + 0.7 * e; if (trans.t >= 1) { world = target; trans.phase = "in"; trans.t = 0; cam.baseDist = baseDistFor(world); pings = []; } }
+    else if (trans.phase === "in") { trans.t += dt / 1.6; const e = ease(Math.min(1, trans.t)); tf = e; dm = 1.7 - 0.7 * e; if (trans.t >= 1) trans.phase = "idle"; }
+
+    if (cycleOn && trans.phase === "idle") { dwell += dt; prog_.style.transform = "scaleX(" + Math.min(1, dwell / DWELL).toFixed(4) + ")"; if (dwell >= DWELL) setWorld(target + 1, false); }
+
+    // the camera drifts round on its own, and carries on turning a while after you let go
+    if (!cam.drag) { cam.yaw += (cam.vy + 0.012) * dt; cam.pitch += cam.vp * dt; cam.vy *= Math.exp(-dt * 2.2); cam.vp *= Math.exp(-dt * 2.2); cam.pitch += (0.2 + 0.1 * Math.sin(T * 0.05) - cam.pitch) * (1 - Math.exp(-dt * 0.15)); }
+    cam.pitch = Math.max(-1.3, Math.min(1.3, cam.pitch));
+    cam.zoom *= Math.exp(-dt * 0.0); // zoom is kept until changed
+    const wantDist = Math.max(1.5, Math.min(8, cam.baseDist * Math.exp(cam.zoom)));
+    cam.dist += (wantDist * dm - cam.dist) * (1 - Math.exp(-dt * 5));
+    cam.zoom = Math.max(Math.log(1.5 / cam.baseDist), Math.min(Math.log(8 / cam.baseDist), cam.zoom));
+
+    const d = cam.dist, cp = Math.cos(cam.pitch), pos = [d * cp * Math.sin(cam.yaw), d * Math.sin(cam.pitch), d * cp * Math.cos(cam.yaw)];
+    const f = norm([-pos[0], -pos[1], -pos[2]]), r = norm(cross(f, [0, 1, 0])), u = cross(r, f);
+    if (!lightMode) { saz += dt * 0.045; sel += (0.28 * Math.sin(T * 0.031 + 1) - sel) * (1 - Math.exp(-dt * 0.25)); }
+    sun = [Math.cos(sel) * Math.sin(saz), Math.sin(sel), Math.cos(sel) * Math.cos(saz)];
+    spinNow = T * 0.03 + 1.0; focalNow = 1.7 * Math.max(0.5, Math.min(1, innerWidth / innerHeight * 1.4));
+    view.pos = pos; view.f = f; view.r = r; view.u = u;
+    const pn = norm(pos); lit = (1 + sun[0] * pn[0] + sun[1] * pn[1] + sun[2] * pn[2]) / 2;
+
+    capTimer -= dt;
+    if (probeHold > 0) { probeHold -= dt; if (probeHold <= 0 && hov && !pts.size) { /* touch taps fade away */ if (!matchMedia('(hover: hover)').matches) clearProbe(); } }
+    if (capTimer <= 0) {
+      capTimer = 0.25; updateHover();
+      const W = WORLDS[trans.phase === "out" ? world : target === world ? world : world];
+      caption.textContent = W.name + " · " + W.cap + " · Altitude " + fmtN(Math.max(0, (cam.dist - 1) * W.km)) + " km · " + Math.round(lit * 100) + "% lit";
+    }
+    if (Sound.on) Sound.update(lit);
+
+    resize();
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.uniform2f(U.R, canvas.width, canvas.height); gl.uniform1f(U.T, T); gl.uniform1f(U.F, F * tf); gl.uniform1f(U.focal, focalNow);
+    gl.uniform3fv(U.camPos, pos); gl.uniform3fv(U.camR, r); gl.uniform3fv(U.camU, u); gl.uniform3fv(U.camF, f);
+    gl.uniform3fv(U.sunDir, sun); gl.uniform1f(U.world, world); gl.uniform1f(U.spin, spinNow);
+    const pgv = new Float32Array(16);
+    for (let i = 0; i < 4; i++) { const pg = pings[i], age = pg ? T - pg.t0 : -1; if (pg && age < 45) { pgv.set([pg.p[0], pg.p[1], pg.p[2], age], i * 4); } else pgv.set([0, 0, 0, -1], i * 4); }
+    gl.uniform4fv(U.pg, pgv);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    requestAnimationFrame(frame);
+  }
+  resize(); showWorld(0);
+  requestAnimationFrame(t => { last = t; requestAnimationFrame(frame); });
+  window.__lb = { setWorld: i => setWorld(i, true), get scale() { return scale; }, cam, get lit() { return lit; }, get world() { return world; }, get pings() { return pings; }, get sun() { return sun; }, get lightMode() { return lightMode; } };
+})();
+</script>
+
+</body></html>

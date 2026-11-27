@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script src="drift-bridge.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>slick</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%237ee8ff'/%3E%3Cstop offset='.5' stop-color='%23ff9ad5'/%3E%3Cstop offset='1' stop-color='%23fff1a8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='7' fill='%2307080f'/%3E%3Cpath d='M5 21c5-12 9 4 14-5s6-5 8-8c0 9-5 17-14 17-5 0-8-2-8-4z' fill='url(%23g)'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,300&display=swap">
+<style>
+/* Layout: the fluid fills the page. The only text is the title; controls are four colour dots, a drift icon and a sound icon along the bottom. Single dark look by choice. */
+:root{--bg:#07080f;--fg:#f1ece4;--dim:#948d9a;--acc:#9ad8ff;--display:"Cormorant Garamond",Georgia,serif;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--fg);overflow:hidden;-webkit-user-select:none;user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+.ui{position:fixed;z-index:3}
+h1{margin:0;top:calc(env(safe-area-inset-top,0px) + 14px);left:max(22px,env(safe-area-inset-left,0px));font:italic 300 clamp(2rem,1.5rem + 2vw,3rem)/1 var(--display);letter-spacing:.02em;pointer-events:none;text-shadow:0 0 24px rgba(0,0,0,.7)}
+.ic{appearance:none;border:0;background:transparent;color:var(--dim);width:42px;height:42px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;border-radius:50%;transition:color .25s,background .25s}
+.ic:hover,.ic[aria-pressed=true]{color:var(--fg)}
+.ic:hover{background:rgba(241,236,228,.08)}
+.ic:focus-visible{outline:1px solid var(--acc);outline-offset:2px}
+.ic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.bar{left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);display:flex;justify-content:center;align-items:center;gap:6px;pointer-events:none}
+.bar>*{pointer-events:auto}
+.dot i{display:block;width:14px;height:14px;border-radius:50%;opacity:.75;transition:box-shadow .3s,transform .3s,opacity .3s}
+.dot[aria-pressed=true] i{opacity:1;transform:scale(1.18);box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px currentColor}
+.sep{width:1px;height:16px;background:rgba(241,236,228,.2);margin:0 8px}
+.eq{display:inline-flex;align-items:flex-end;gap:3px;height:16px}
+.eq i{width:2.5px;height:4px;background:currentColor;border-radius:1px}
+#snd[aria-pressed=true] .eq i{animation:eq 1.1s ease-in-out infinite}
+#snd[aria-pressed=true] .eq i:nth-child(2){animation-delay:-.4s;animation-duration:.9s}
+#snd[aria-pressed=true] .eq i:nth-child(3){animation-delay:-.7s;animation-duration:1.3s}
+#snd[aria-pressed=false]{opacity:.5}
+@keyframes eq{50%{height:16px}}
+#nogl{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:24px;text-align:center;color:var(--dim)}
+@media(prefers-reduced-motion:reduce){#snd[aria-pressed=true] .eq i{animation:none;height:10px}}
+</style>
+<link rel="stylesheet" href="drift-bridge.css">
+</head>
+<body>
+<canvas id="c" aria-label="A slick of iridescent oil on dark water. Drag to stir it; tap to drop a ripple."></canvas>
+<div id="nogl">This piece needs WebGL 2 with float rendering, which this browser does not offer.</div>
+<h1 class="ui">slick</h1>
+<div class="ui bar">
+  <span id="pals"></span><span class="sep"></span>
+  <button class="ic" id="drift" type="button" aria-pressed="true" aria-label="Drift"><svg viewBox="0 0 24 24"><path d="M2 12c3-7 6-7 10 0s7 7 10 0"/></svg></button>
+  <button class="ic" id="snd" type="button" aria-pressed="true" aria-label="Sound"><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span></button>
+</div>
+
+<script>
+(() => {
+  const $ = s => document.querySelector(s);
+  const hex = h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16));
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  /* a palette tints the ink and tunes the bells */
+  const PAL = [
+    { n: "Opal",   c: ["#7ee8ff", "#ff9ad5", "#fff1a8"], r: 130.81, sc: [0, 2, 4, 7, 9] },
+    { n: "Petrol", c: ["#2fe0c8", "#3b6bff", "#b36bff"], r: 110,    sc: [0, 2, 3, 7, 10] },
+    { n: "Ember",  c: ["#ff6a3c", "#ff3d8a", "#ffd36e"], r: 123.47, sc: [0, 3, 5, 7, 10] },
+    { n: "Pearl",  c: ["#ffffff", "#bcd0ff", "#ffe2cf"], r: 98,     sc: [0, 2, 5, 7, 9] }
+  ].map(p => (p.rgb = p.c.map(hex), p));
+  const S = { pal: 0, drift: true, snd: true, E: 0, u: 0, nd: 0 };
+  const ramp = u => { const t = Math.abs(((u * 2) % 2 + 2) % 2 - 1), c = PAL[S.pal].rgb, a = t < 0.5 ? c[0] : c[1], b = t < 0.5 ? c[1] : c[2], k = t < 0.5 ? t * 2 : (t - 0.5) * 2; return a.map((v, j) => (v + (b[j] - v) * k) / 255); };
+
+  /* ============ AUDIO: glass bells over a breathing drone ============ */
+  const Au = {
+    ctx: null,
+    init() {
+      if (this.ctx) return true;
+      const C = window.AudioContext || window.webkitAudioContext; if (!C) return false;
+      const c = this.ctx = new C(), m = this.master = c.createGain(); m.gain.value = S.snd ? 0.85 : 0;
+      const comp = c.createDynamicsCompressor(); m.connect(comp); comp.connect(c.destination);
+      const len = c.sampleRate * 6, ir = c.createBuffer(2, len, c.sampleRate);
+      for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); let y = 0; for (let i = 0; i < len; i++) { const k = i / len; y += ((Math.random() * 2 - 1) - y) * (0.55 * (1 - k) + 0.06); d[i] = y * Math.pow(1 - k, 2.1) * 1.8; } }
+      const cvb = c.createConvolver(); cvb.buffer = ir; const rw = c.createGain(), pd = c.createDelay(0.5); rw.gain.value = 0.9; pd.delayTime.value = 0.035; pd.connect(cvb); cvb.connect(rw); rw.connect(m);
+      const dl = c.createDelay(2), fb = c.createGain(), lp = c.createBiquadFilter(), dw = c.createGain();
+      dl.delayTime.value = 0.5; fb.gain.value = 0.4; lp.frequency.value = 2600; dw.gain.value = 0.32; dl.connect(lp); lp.connect(fb); fb.connect(dl); lp.connect(dw); dw.connect(m);
+      const bus = this.bus = c.createGain(), rs = c.createGain(), ds = c.createGain(); rs.gain.value = 0.8; ds.gain.value = 0.45;
+      bus.connect(m); bus.connect(rs); rs.connect(pd); bus.connect(ds); ds.connect(dl);
+      const pf = this.pf = c.createBiquadFilter(); pf.type = "lowpass"; pf.frequency.value = 320; pf.Q.value = 0.5;
+      const pg = this.pg = c.createGain(); pg.gain.value = 0.03; pf.connect(pg); pg.connect(m); pg.connect(rs);
+      this.pad = [[0.5, 0], [0.5, 6], [0.5, -6], [0.75, 0], [0.75, 5], [1.5, 0]].map(([r, dt]) => {
+        const o = c.createOscillator(), g = c.createGain(); o.type = "sawtooth"; o.detune.value = dt; g.gain.value = r > 1 ? 0.25 : 0.6; o.connect(g); g.connect(pf); o.start(); return { o, r };
+      });
+      this.tune(); return true;
+    },
+    async wake() { if (this.init()) await this.ctx.resume(); },
+    tune() { if (this.ctx) this.pad.forEach(p => p.o.frequency.setTargetAtTime(PAL[S.pal].r * p.r, this.ctx.currentTime, 1.5)); },
+    mute(on) { if (this.ctx) this.master.gain.setTargetAtTime(on ? 0.85 : 0, this.ctx.currentTime, 0.1); },
+    swell(e) { if (!this.ctx) return; const t = this.ctx.currentTime; this.pg.gain.setTargetAtTime(0.03 + 0.08 * e, t, 0.4); this.pf.frequency.setTargetAtTime(320 + 1500 * e, t, 0.3); }, /* the drone opens up as the water moves */
+    freq(d) { const p = PAL[S.pal], L = p.sc.length; return p.r * 2 * Math.pow(2, (p.sc[d % L] + 12 * Math.floor(d / L)) / 12); },
+    /* a bell with inharmonic partials, so it rings like glass rather than like a string */
+    bell(f, vel, pan) {
+      const c = this.ctx, t = c.currentTime + 0.005, out = c.createGain(); out.gain.value = vel * 0.2; let nd = out;
+      if (c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = clamp(pan, -1, 1); out.connect(p); nd = p; } nd.connect(this.bus);
+      [[1, 1, 1], [2.76, 0.3, 0.5], [5.4, 0.12, 0.3], [8.93, 0.05, 0.18]].forEach(([k, a, d]) => {
+        const o = c.createOscillator(), g = c.createGain(), e = 4.5 * d; o.frequency.value = f * k;
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(a, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + e); o.connect(g); g.connect(out); o.start(t); o.stop(t + e + 0.05);
+      });
+    },
+    /* a drop falling into water: a sine that swoops down */
+    drop(vel, pan) {
+      const c = this.ctx, t = c.currentTime + 0.005, o = c.createOscillator(), g = c.createGain(); let nd = g;
+      if (c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = clamp(pan, -1, 1); g.connect(p); nd = p; } nd.connect(this.bus);
+      o.frequency.setValueAtTime(420, t); o.frequency.exponentialRampToValueAtTime(95, t + 0.28); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vel * 0.32, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.45); o.connect(g); o.start(t); o.stop(t + 0.5);
+    }
+  };
+
+  /* ============ THE FLUID (WebGL 2, half-float) ============ */
+  const cv = $("#c"), gl = cv.getContext("webgl2", { antialias: false, alpha: false, powerPreference: "high-performance" });
+  if (!gl || !(gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float"))) { $("#nogl").style.display = "flex"; return; }
+  const VS = "attribute vec2 a;varying vec2 vUv,vL,vR,vT,vB;uniform vec2 tx;void main(){vUv=a*.5+.5;vL=vUv-vec2(tx.x,0.);vR=vUv+vec2(tx.x,0.);vT=vUv+vec2(0.,tx.y);vB=vUv-vec2(0.,tx.y);gl_Position=vec4(a,0.,1.);}";
+  const PH = "precision highp float;precision highp sampler2D;varying vec2 vUv,vL,vR,vT,vB;";
+  function prog(f) {
+    const mk = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; };
+    const p = gl.createProgram(); gl.attachShader(p, mk(gl.VERTEX_SHADER, VS)); gl.attachShader(p, mk(gl.FRAGMENT_SHADER, PH + f)); gl.bindAttribLocation(p, 0, "a"); gl.linkProgram(p); p.u = {}; return p;
+  }
+  const SPL = prog("uniform sampler2D s;uniform float ar,r;uniform vec3 col;uniform vec2 pt;void main(){vec2 p=vUv-pt;p.x*=ar;gl_FragColor=vec4(texture2D(s,vUv).rgb+exp(-dot(p,p)/r)*col,1.);}");
+  const ADV = prog("uniform sampler2D v,s;uniform vec2 stx;uniform float dt,df;void main(){vec2 c=vUv-dt*texture2D(v,vUv).xy*stx;gl_FragColor=texture2D(s,c)/(1.+df*dt);}");
+  const DIV = prog("uniform sampler2D v;void main(){float L=texture2D(v,vL).x,R=texture2D(v,vR).x,T=texture2D(v,vT).y,B=texture2D(v,vB).y;vec2 C=texture2D(v,vUv).xy;if(vL.x<0.)L=-C.x;if(vR.x>1.)R=-C.x;if(vT.y>1.)T=-C.y;if(vB.y<0.)B=-C.y;gl_FragColor=vec4(.5*(R-L+T-B),0.,0.,1.);}");
+  const CRL = prog("uniform sampler2D v;void main(){float L=texture2D(v,vL).y,R=texture2D(v,vR).y,T=texture2D(v,vT).x,B=texture2D(v,vB).x;gl_FragColor=vec4(.5*(R-L-T+B),0.,0.,1.);}");
+  const VOR = prog("uniform sampler2D v,c;uniform float k,dt;void main(){float L=texture2D(c,vL).x,R=texture2D(c,vR).x,T=texture2D(c,vT).x,B=texture2D(c,vB).x,C=texture2D(c,vUv).x;vec2 f=.5*vec2(abs(T)-abs(B),abs(R)-abs(L));f/=length(f)+.0001;f*=k*C;f.y*=-1.;gl_FragColor=vec4(clamp(texture2D(v,vUv).xy+f*dt,-1000.,1000.),0.,1.);}");
+  const PRS = prog("uniform sampler2D p,d;void main(){float L=texture2D(p,vL).x,R=texture2D(p,vR).x,T=texture2D(p,vT).x,B=texture2D(p,vB).x;gl_FragColor=vec4((L+R+B+T-texture2D(d,vUv).x)*.25,0.,0.,1.);}");
+  const GRD = prog("uniform sampler2D p,v;void main(){float L=texture2D(p,vL).x,R=texture2D(p,vR).x,T=texture2D(p,vT).x,B=texture2D(p,vB).x;gl_FragColor=vec4(texture2D(v,vUv).xy-vec2(R-L,T-B),0.,1.);}");
+  const CLR = prog("uniform sampler2D s;uniform float val;void main(){gl_FragColor=val*texture2D(s,vUv);}");
+  /* the look: the ink is a film of varying thickness. Thickness picks a colour the way light does in a soap bubble or an oil slick, its slope catches a window light, and the ink's own colour tints the result */
+  const DSP = prog(`uniform sampler2D d;uniform float t;
+float H(vec2 u){vec3 c=texture2D(d,u).rgb;return c.r+c.g+c.b;}
+float hs(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+void main(){
+  vec3 dc=texture2D(d,vUv).rgb;float th=dc.r+dc.g+dc.b;
+  float dx=H(vR)-H(vL),dy=H(vT)-H(vB);
+  vec3 n=normalize(vec3(-dx*14.,-dy*14.,1.));vec3 Ld=normalize(vec3(-.45,.55,.7));
+  float df=dot(n,Ld)*.5+.5;float sp=pow(max(dot(reflect(-Ld,n),vec3(0.,0.,1.)),0.),36.);
+  float ph=th*1.7+dot(n.xy,vec2(.9,.5))*2.2+t*.02;
+  vec3 film=.5+.5*cos(6.28318*(ph+vec3(0.,.33,.67)));
+  vec3 tint=dc/(th+.0001);vec3 col=mix(film,film*tint*2.2,.55);
+  float a=1.-exp(-th*3.2);col=col*a*(.5+.75*df)+sp*a*.8;
+  vec2 q=vUv-.5;col+=vec3(.012,.014,.026)+vec3(.02,.016,.035)*(1.-dot(q,q)*2.5);
+  col=(col*(2.51*col+.03))/(col*(2.43*col+.59)+.14);col*=1.-.7*dot(q,q);col+=(hs(gl_FragCoord.xy+t)-.5)/120.;
+  gl_FragColor=vec4(col,1.);}`);
+  const fullBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, fullBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  function mk(w, h) {
+    const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.HALF_FLOAT, null);
+    [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach(([a, b]) => gl.texParameteri(gl.TEXTURE_2D, a, b));
+    const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+    return { t, f, w, h, tx: [1 / w, 1 / h] };
+  }
+  const dbl = (w, h) => { let a = mk(w, h), b = mk(w, h); return { get r() { return a; }, get w() { return b; }, swap() { const x = a; a = b; b = x; } }; };
+  let VEL, DYE, PR, DIVT, CUR, ar = 1, W = 0, H = 0;
+  function dims(s) { return W > H ? [Math.round(s * W / H), s] : [s, Math.round(s * H / W)]; }
+  const coarse = matchMedia("(pointer: coarse)").matches;
+  function build() {
+    const dpr = Math.min(devicePixelRatio || 1, coarse ? 1.5 : 2); W = innerWidth; H = innerHeight; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); ar = W / H;
+    const [sw, sh] = dims(coarse ? 96 : 128), [dw, dh] = dims(coarse ? 512 : 800);
+    VEL = dbl(sw, sh); PR = dbl(sw, sh); DIVT = mk(sw, sh); CUR = mk(sw, sh); DYE = dbl(dw, dh);
+    for (let k = 0; k < 7; k++) splat(0.15 + Math.random() * 0.7, 0.15 + Math.random() * 0.7, (Math.random() - 0.5) * 1500, (Math.random() - 0.5) * 1500, ramp(k * 0.17).map(v => v * 0.45), 0.005);
+  }
+  function pass(p, out, u, t) {
+    gl.useProgram(p); let k = 0;
+    for (const n in t) { gl.activeTexture(gl.TEXTURE0 + k); gl.bindTexture(gl.TEXTURE_2D, t[n].t); gl.uniform1i(loc(p, n), k++); }
+    for (const n in u) { const v = u[n], l = loc(p, n); if (Array.isArray(v)) { if (v.length === 2) gl.uniform2f(l, v[0], v[1]); else gl.uniform3f(l, v[0], v[1], v[2]); } else gl.uniform1f(l, v); }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, out ? out.f : null); gl.viewport(0, 0, out ? out.w : cv.width, out ? out.h : cv.height); gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+  const loc = (p, n) => p.u[n] || (p.u[n] = gl.getUniformLocation(p, n));
+  function splat(x, y, dx, dy, col, r) {
+    pass(SPL, VEL.w, { tx: VEL.r.tx, ar, r, col: [dx, dy, 0], pt: [x, y] }, { s: VEL.r }); VEL.swap();
+    pass(SPL, DYE.w, { tx: DYE.r.tx, ar, r: r * 0.8, col, pt: [x, y] }, { s: DYE.r }); DYE.swap();
+  }
+  function step(dt) {
+    const tx = VEL.r.tx;
+    pass(CRL, CUR, { tx }, { v: VEL.r });
+    pass(VOR, VEL.w, { tx, k: 28, dt }, { v: VEL.r, c: CUR }); VEL.swap();
+    pass(DIV, DIVT, { tx }, { v: VEL.r });
+    pass(CLR, PR.w, { val: 0.8 }, { s: PR.r }); PR.swap();
+    for (let i = 0; i < 20; i++) { pass(PRS, PR.w, { tx }, { p: PR.r, d: DIVT }); PR.swap(); }
+    pass(GRD, VEL.w, { tx }, { p: PR.r, v: VEL.r }); VEL.swap();
+    pass(ADV, VEL.w, { tx, stx: tx, dt, df: 0.25 }, { v: VEL.r, s: VEL.r }); VEL.swap();
+    pass(ADV, DYE.w, { tx: DYE.r.tx, stx: tx, dt, df: 0.35 }, { v: VEL.r, s: DYE.r }); DYE.swap();
+  }
+
+  /* ============ MOVING THE WATER ============ */
+  const FORCE = 5200, src = new Map(); let lastNote = 0;
+  /* every few strides of a finger, a bell: its pitch is how high on the page you are, its pan is how far across */
+  function travel(s, x, y, d, speed, quiet) {
+    s.acc = (s.acc || 0) + d; S.E = Math.min(1, S.E + speed * 0.01);
+    if (s.acc > 0.11 && Au.ctx && S.snd) { const n = performance.now(); if (n - lastNote > 80) { lastNote = n; s.acc = 0; Au.bell(Au.freq(clamp(Math.floor(y * 14), 0, 14)), clamp(0.3 + speed * 0.05, 0.3, 1) * (quiet ? 0.55 : 1), x * 2 - 1); } }
+  }
+  function drag(s, x, y, quiet) {
+    const dx = x - s.x, dy = y - s.y, d = Math.hypot(dx * ar, dy); if (d < 0.0005) return;
+    const n = clamp(Math.ceil(d / 0.01), 1, 8), sp = d * 60;
+    for (let k = 1; k <= n; k++) splat(s.x + dx * k / n, s.y + dy * k / n, dx * FORCE / n * 1.2, dy * FORCE / n * 1.2, ramp(S.u).map(v => v * (0.1 + Math.min(0.18, sp * 0.03))), 0.0016);
+    S.u += d * 0.9; travel(s, x, y, d, sp, quiet); s.x = x; s.y = y;
+  }
+  function burst(x, y, quiet) {
+    for (let k = 0; k < 10; k++) { const a = k / 10 * 6.2832; splat(x + Math.cos(a) * 0.012 / ar, y + Math.sin(a) * 0.012, Math.cos(a) * FORCE * 0.35, Math.sin(a) * FORCE * 0.35, ramp(S.u + k * 0.04).map(v => v * 0.22), 0.0035); }
+    S.u += 0.13; S.E = 1; if (Au.ctx && S.snd) Au.drop(quiet ? 0.5 : 0.9, x * 2 - 1);
+  }
+  cv.addEventListener("pointerdown", e => {
+    Au.wake(); cv.setPointerCapture(e.pointerId); const x = e.clientX / W, y = 1 - e.clientY / H; src.set(e.pointerId, { x, y }); S.nd = performance.now() + 7000; burst(x, y);
+  });
+  cv.addEventListener("pointermove", e => { const s = src.get(e.pointerId); if (!s) return; S.nd = performance.now() + 7000; drag(s, e.clientX / W, 1 - e.clientY / H); });
+  ["pointerup", "pointercancel"].forEach(n => cv.addEventListener(n, e => src.delete(e.pointerId)));
+  addEventListener("pointerdown", () => Au.wake(), { once: true });
+  addEventListener("keydown", e => { if (e.target.closest && e.target.closest("button")) return; const k = e.key.toLowerCase(); if (k === "d") $("#drift").click(); else if (k === "m") $("#snd").click(); });
+  addEventListener("resize", build);
+
+  /* three unseen fingers wander the page on slow loops, pausing now and then, whenever nobody is touching it */
+  const ghosts = [0, 1, 2].map(k => ({ ph: k * 2.1, w1: 0.19 + k * 0.07, w2: 0.23 + k * 0.05, x: 0.5, y: 0.5, on: false, nb: 3 + k * 4 }));
+  let last = performance.now(), T0 = 0;
+  function frame(now) {
+    requestAnimationFrame(frame);
+    const dt = Math.min(0.033, (now - last) / 1000); last = now; if (document.hidden) return; T0 += dt;
+    if (S.drift && now > S.nd) ghosts.forEach((g, k) => {
+      const x = 0.5 + 0.38 * Math.sin(g.w1 * T0 + g.ph), y = 0.5 + 0.34 * Math.sin(g.w2 * T0 * 1.3 + g.ph * 1.7) * Math.cos(g.w1 * T0 * 0.6 + k), live = Math.sin(T0 * 0.17 + k * 2.3) > -0.25;
+      if (live && g.on) drag(g, x, y, true); else if (live) { g.x = x; g.y = y; g.on = true; if (Math.random() < 0.5) burst(x, y, true); } else g.on = false;
+    });
+    S.E *= Math.exp(-dt * 0.7); Au.swell(S.E);
+    step(dt);
+    pass(DSP, null, { tx: DYE.r.tx, t: T0 }, { d: DYE.r });
+  }
+
+  const pw = $("#pals");
+  PAL.forEach((p, i) => {
+    const b = document.createElement("button"); b.className = "ic dot"; b.type = "button"; b.setAttribute("aria-label", p.n); b.style.color = p.c[1];
+    b.innerHTML = '<i style="background:linear-gradient(135deg,' + p.c[0] + ',' + p.c[2] + ')"></i>';
+    b.onclick = () => { S.pal = i; Au.wake().then(() => Au.tune()); sync(); burst(0.5, 0.5); };
+    pw.appendChild(b);
+  });
+  $("#drift").onclick = () => { S.drift = !S.drift; sync(); };
+  $("#snd").onclick = () => { Au.wake(); S.snd = !S.snd; Au.mute(S.snd); sync(); };
+  function sync() {
+    pw.querySelectorAll(".dot").forEach((b, i) => b.setAttribute("aria-pressed", i === S.pal));
+    $("#drift").setAttribute("aria-pressed", S.drift); $("#snd").setAttribute("aria-pressed", S.snd);
+  }
+  build(); sync(); requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

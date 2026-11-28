@@ -35,7 +35,7 @@ canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; c
 
 /* ---------- title ---------- */
 .title { position: fixed; top: calc(18px + env(safe-area-inset-top, 0px)); left: max(22px, env(safe-area-inset-left, 0px)); z-index: 12; pointer-events: none; font: italic 600 1.9rem/1.05 var(--head); text-shadow: 0 2px 24px rgba(0, 0, 0, 0.72); opacity: 0; transform: translateY(-4px); transition: opacity 0.6s var(--ease), transform 0.6s var(--ease), color 0.4s; max-width: calc(100vw - 44px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-body.ui-title .title, body.tuneopen .title { opacity: 1; transform: translateY(0); }
+body.ui-dock .title, body.ui-title .title, body.ui-lock .title, body.tuneopen .title { opacity: 1; transform: translateY(0); }
 .title.swap { opacity: 0 !important; transform: translateY(6px); }
 body.hide .title { opacity: 0 !important; }
 @keyframes rise { from { opacity: 0; transform: translateY(12px); filter: blur(8px); } }
@@ -78,7 +78,10 @@ body.fx .tune.lo,body.fx #modes,body.fx .lab,body.fx #clearb{display:none}
 #md a{padding:10px 22px;border-radius:99px;background:#fff;color:#0b1020;font-weight:600;text-decoration:none}
 /* ---------- dock ---------- */
 .dock { position: fixed; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); z-index: 20; transform: translate(-50%, 10px); display: flex; align-items: center; gap: 6px; padding: 5px; max-width: calc(100vw - 16px); border-radius: 999px; background: var(--dockbg, rgba(12, 15, 26, 0.58)); color: var(--tt, var(--text)); -webkit-backdrop-filter: blur(22px) saturate(1.5); backdrop-filter: blur(22px) saturate(1.5); box-shadow: inset 0 0 0 1px rgba(127, 127, 127, 0.2), 0 14px 40px -14px rgba(0, 0, 0, 0.6); opacity: 0; pointer-events: none; transition: opacity 0.55s var(--ease), transform 0.65s var(--ease); }
-body.ui-dock .dock, body.tuneopen .dock, .dock:focus-within { opacity: 1 !important; transform: translate(-50%, 0); pointer-events: auto; }
+body.ui-dock .dock, body.ui-lock .dock, body.tuneopen .dock, .dock:focus-within { opacity: 1 !important; transform: translate(-50%, 0); pointer-events: auto; }
+#lockb .lk-c { display: none; }
+#lockb[aria-pressed="true"] .lk-c { display: block; }
+#lockb[aria-pressed="true"] .lk-o { display: none; }
 body.hide .dock { opacity: 0 !important; transform: translate(-50%, 170%); pointer-events: none; }
 .allb { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 13px; border: 0; border-radius: 999px; background: rgba(255, 255, 255, 0.14); color: inherit; font: 500 0.8rem/1 var(--ui); opacity: 0.9; transition: background 0.3s, opacity 0.3s, transform 0.4s var(--ease); }
 .allb:hover { background: rgba(255, 255, 255, 0.24); opacity: 1; transform: translateY(-1px); }
@@ -177,6 +180,7 @@ body.tuneopen .sheet { opacity: 1; transform: translate(-50%, 0) scale(1); point
   <div class="grp">
     <button class="ib" id="snd" type="button" aria-pressed="true" aria-label="Sound" title="Sound (M)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/><path class="off" d="M3 3l18 18"/></svg></button>
     <button class="ib lo" id="pause" type="button" aria-pressed="false" aria-label="Pause" title="Pause (Space)"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="pa"><path d="M8 5v14M16 5v14"/></g><path class="pl" d="M7 5l12 7-12 7z"/></svg></button>
+    <button class="ib" id="lockb" type="button" aria-pressed="false" aria-label="Pin UI" title="Pin UI (L)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path class="lk-c" d="M8 11V8a4 4 0 0 1 8 0v3"/><path class="lk-o" d="M8 11V8a4 4 0 0 1 7.6-1.7"/></svg></button>
     <button class="ib" id="tuneb" type="button" aria-expanded="false" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button>
   </div>
   <div class="sheet" id="sheet">
@@ -205,7 +209,7 @@ body.tuneopen .sheet { opacity: 1; transform: translate(-50%, 0) scale(1); point
     <div class="acts"><button class="pill" id="saveb" type="button">Save PNG</button><button class="pill" id="newb" type="button">New seed</button><button class="pill lo" id="clearb" type="button">Clear</button></div>
   </div>
 </div>
-<div id="gal" hidden role="dialog" aria-modal="true" aria-label="All modes"><div class="gh"><h2 id="galTitle">All</h2><div class="gfilt" id="gfilt"><input class="gsearch" id="gsearch" type="search" placeholder="Search modes..." aria-label="Search modes" autocomplete="off"><button class="pill" type="button" data-gf="all" aria-pressed="true">All</button><button class="pill" type="button" data-gf="worlds" aria-pressed="false">Worlds</button><button class="pill" type="button" data-gf="kinetic" aria-pressed="false">Kinetic</button><button class="pill" type="button" data-gf="drift" aria-pressed="false">Drift</button></div><button class="ib" id="galx" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="gg" id="gg"></div></div>
+<div id="gal" hidden role="dialog" aria-modal="true" aria-label="All modes"><div class="gh"><h2 id="galTitle">All</h2><div class="gfilt" id="gfilt"><input class="gsearch" id="gsearch" type="search" placeholder="Search modes..." aria-label="Search modes" autocomplete="off"><button class="pill" type="button" data-gf="all" aria-pressed="true">All</button><button class="pill" type="button" data-gf="worlds" aria-pressed="false">Worlds</button><button class="pill" type="button" data-gf="kinetic" aria-pressed="false">Kinetic</button><button class="pill" type="button" data-gf="drift" aria-pressed="false">Drift</button><button class="pill" type="button" data-gf="asmr" aria-pressed="false">Tactile</button></div><button class="ib" id="galx" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="gg" id="gg"></div></div>
 <div id="md" hidden role="dialog" aria-label="Saved image"><div><img id="img" alt="Saved artwork"><a id="dl" href="#">Download PNG</a></div></div>
 
 <script>
@@ -1220,13 +1224,8 @@ body.tuneopen .sheet { opacity: 1; transform: translate(-50%, 0) scale(1); point
   fxc.addEventListener('pointerleave', () => { if (!fp.down) fp.in = false; });
   addEventListener('resize', () => { if (S.view === 'fx') fxStart(); });
 
-  // connected modes: 24 distinct worlds (incl. 5 ASMR tactile sandboxes) + 35 Kinetic physics sims + 35 Drift modes (94 total)
+  // connected modes: 19 flagship worlds + 35 Kinetic sims + 35 Drift modes + 8 Tactile ASMR worlds at the bottom (97 total)
   const WORLD_FAMILIES = [
-    ['sandfall',       'Sandfall',       'sandfall.html',                  ['Gold']],
-    ['tideglass',      'Tideglass',      'tideglass.html',                 ['Shore']],
-    ['popfield',       'Popfield',       'popfield.html',                  ['Wrap']],
-    ['clickworks',     'Clickworks',     'clickworks.html',                ['Switches']],
-    ['rainpane',       'Rainpane',       'rainpane.html',                  ['Mist']],
     ['deepfold',       'Deepfold',       'index%20-%20Copy.html',          ['Lattice', 'Mandala', 'Gyroid', 'Nebula', 'Bulb']],
     ['limb',           'Limb',           'Limb.html',                      ['Terra', 'Glacier', 'Cinder', 'Jovian', 'Ringed']],
     ['event-horizon',  'Event Horizon',  'Event%20Horizon.html',           ['Nebula']],
@@ -1238,6 +1237,20 @@ body.tuneopen .sheet { opacity: 1; transform: translate(-50%, 0) scale(1); point
     ['filament',       'Filament',       'filament-v2.html',               ['Ember']],
     ['sandsong',       'Sandsong',       'sandsong-plate-v3.html',         ['Brass']],
     ['slick',          'slick',          'slick.html',                     ['Opal']]
+  ];
+  const ASMR_FAMILIES = [
+    ['keybed',         'Keybed',         'keybed.html'],
+    ['subbass',        'Subbass',        'subbass.html'],
+    ['dominoes',       'Dominoes',       'dominoes.html'],
+    ['magnets',        'Magnets',        'magnets.html'],
+    ['zenstones',      'Zen Stones',     'zenstones.html'],
+    ['tactile',        'Tactile',        'tactile.html'],
+    ['thunder',        'Thunder',        'stormglass.html'],
+    ['popfield',       'Popfield',       'popfield.html'],
+    ['tideglass',      'Tideglass',      'tideglass.html'],
+    ['sandfall',       'Sandfall',       'sandfall.html'],
+    ['clickworks',     'Clickworks',     'clickworks.html'],
+    ['rainpane',       'Rainpane',       'rainpane.html']
   ];
 
   const KINETIC_SIMS = [
@@ -1268,6 +1281,12 @@ body.tuneopen .sheet { opacity: 1; transform: translate(-50%, 0) scale(1); point
     });
   });
   const WORLD_LIST = [...WORLD_PRIMARY, ...WORLD_VARIANTS];
+
+  const ASMR_LIST = [];
+  ASMR_FAMILIES.forEach(([fam, famName, base], idx) => {
+    WORLDS[fam] = { name: famName, base, url: base + '?embed=1', preview: fam, sub: idx, cat: 'asmr' };
+    ASMR_LIST.push([fam, famName]);
+  });
 
   const KINETIC_LIST = [];
   KINETIC_SIMS.forEach(([simId, simName], idx) => {
@@ -1317,7 +1336,7 @@ body.tuneopen .sheet { opacity: 1; transform: translate(-50%, 0) scale(1); point
   ];
 
   const DRIFT_LIST = [['fluid', 'Drift'], ['stars', 'Stars'], ['nebula', 'Nebula'], ['caustics', 'Caustics'], ['lanterns', 'Lanterns'], ['biolume', 'Biolume'], ['eclipse', 'Eclipse'], ['rainlight', 'Rainlight'], ['prism', 'Prism'], ['smoke', 'Velvet Smoke'], ['medusae', 'Medusae'], ['tidepool', 'Tidepool'], ['mandala', 'Mandala'], ['galaxy', 'Galaxy'], ['aurora', 'Aurora'], ['rain', 'Rain'], ['bloom', 'Bloom'], ['circuit', 'Circuit'], ['silk', 'Silk'], ['ink', 'Ink'], ['spiro', 'Spiro'], ['ridges', 'Ridges'], ['ripples', 'Ripples'], ['strings', 'Strings'], ['flowers', 'Seeds'], ['lissajous', 'Scope'], ['tunnel', 'Tunnel'], ['moire', 'Moire'], ['lava', 'Lava'], ['sunburst', 'Sunburst'], ['pendulum', 'Pendulum'], ['hexpulse', 'Hex'], ['matrix', 'Code'], ['fireworks', 'Fireworks'], ['waves', 'Waves']];
-  const MODELIST = [['fluid', 'Drift'], ...WORLD_LIST, ...KINETIC_LIST, ...DRIFT_LIST.slice(1)];
+  const MODELIST = [['fluid', 'Drift'], ...WORLD_LIST, ...KINETIC_LIST, ...DRIFT_LIST.slice(1), ...ASMR_LIST];
   const TITLE_FONTS = {};
   MODELIST.forEach(([k], i) => { TITLE_FONTS[k] = FONT_POOL[i % FONT_POOL.length]; });
   const TPAL = { fluid: 0, mandala: 3, galaxy: 0, aurora: 0, rain: 2, bloom: 3, circuit: 4, silk: 5, spiro: 1, ridges: 2, stars: 2, ripples: 4, strings: 3, flowers: 1, lissajous: 4, tunnel: 0, moire: 2, lava: 1, sunburst: 5, pendulum: 2, hexpulse: 0, matrix: 4, fireworks: 3, waves: 2, nebula: 3, caustics: 2, lanterns: 1, biolume: 0, eclipse: 5, rainlight: 2, prism: 0, smoke: 5, medusae: 3, tidepool: 4 };
@@ -1331,58 +1350,69 @@ body.tuneopen .sheet { opacity: 1; transform: translate(-50%, 0) scale(1); point
 
   const titleEl = $('mainTitle');
   let titleSwapT = 0, titleFlashT = 0, dockDwellT = 0, dockHideT = 0, titleDwellT = 0, titleHideT = 0;
-  let inDockZone = false, inTitleZone = false, uiDockOn = false, uiTitleOn = false;
+  let inDockZone = false, inTitleZone = false, uiDockOn = false, uiTitleOn = false, uiLocked = !!S.uiLock;
   const setDockUI = on => {
-    uiDockOn = !!on;
+    const sheetOpen = document.body.classList.contains('tuneopen');
+    uiDockOn = uiLocked ? true : !!on;
     document.body.classList.toggle('ui-dock', uiDockOn);
-    postWorld({ type: 'drift:ui', dock: uiDockOn });
+    postWorld({ type: 'drift:ui', dock: uiDockOn && !sheetOpen });
   };
   const setTitleUI = on => {
-    uiTitleOn = !!on;
+    uiTitleOn = uiLocked ? true : !!on;
     document.body.classList.toggle('ui-title', uiTitleOn);
   };
+  const setUILock = on => {
+    uiLocked = !!on; S.uiLock = uiLocked; save();
+    document.body.classList.toggle('ui-lock', uiLocked);
+    $('lockb').setAttribute('aria-pressed', uiLocked);
+    setDockUI(uiLocked || inDockZone);
+    setTitleUI(uiLocked || inTitleZone);
+  };
+  $('lockb').addEventListener('click', () => setUILock(!uiLocked));
+  if (uiLocked) setUILock(true);
   const flashTitle = ms => {
     setTitleUI(true);
     clearTimeout(titleFlashT);
-    titleFlashT = setTimeout(() => { if (!inTitleZone) setTitleUI(false); }, ms || 2200);
+    titleFlashT = setTimeout(() => { if (!inTitleZone && !uiDockOn && !uiLocked) setTitleUI(false); }, ms || 5000);
   };
   const handleHoverZone = (cx, cy, isTouch) => {
-    const Ww = innerWidth, Hh = innerHeight;
-    const nearDock = cy >= Hh - 135;
-    const nearTitle = cx <= 340 && cy <= 105;
+    if (uiLocked) return;
+    const Hh = innerHeight;
+    const nearDock = cy >= Hh - 155;
+    const nearTitle = cx <= 360 && cy <= 115;
     if (isTouch) {
-      if (nearDock) { setDockUI(true); clearTimeout(dockHideT); dockHideT = setTimeout(() => { if (!document.body.classList.contains('tuneopen')) setDockUI(false); }, 4500); }
-      if (nearTitle) flashTitle(3200);
+      if (nearDock) { setDockUI(true); clearTimeout(dockHideT); dockHideT = setTimeout(() => { if (!document.body.classList.contains('tuneopen') && !uiLocked) setDockUI(false); }, 5000); }
+      if (nearTitle) flashTitle(5000);
       return;
     }
     if (nearDock) {
       clearTimeout(dockHideT);
       if (!inDockZone) {
         inDockZone = true;
-        if (!uiDockOn) { clearTimeout(dockDwellT); dockDwellT = setTimeout(() => { if (inDockZone && !ptr.down) setDockUI(true); }, 900); }
+        if (!uiDockOn) { clearTimeout(dockDwellT); dockDwellT = setTimeout(() => { if (inDockZone && !ptr.down) setDockUI(true); }, 240); }
       }
     } else if (inDockZone) {
       inDockZone = false;
       clearTimeout(dockDwellT);
       clearTimeout(dockHideT);
-      dockHideT = setTimeout(() => { if (!inDockZone && !document.body.classList.contains('tuneopen')) setDockUI(false); }, 1100);
+      dockHideT = setTimeout(() => { if (!inDockZone && !document.body.classList.contains('tuneopen') && !uiLocked) setDockUI(false); }, 5000);
     }
     if (nearTitle) {
       clearTimeout(titleHideT);
       if (!inTitleZone) {
         inTitleZone = true;
-        if (!uiTitleOn) { clearTimeout(titleDwellT); titleDwellT = setTimeout(() => { if (inTitleZone && !ptr.down) setTitleUI(true); }, 900); }
+        if (!uiTitleOn) { clearTimeout(titleDwellT); titleDwellT = setTimeout(() => { if (inTitleZone && !ptr.down) setTitleUI(true); }, 240); }
       }
     } else if (inTitleZone) {
       inTitleZone = false;
       clearTimeout(titleDwellT);
       clearTimeout(titleHideT);
-      titleHideT = setTimeout(() => { if (!inTitleZone) setTitleUI(false); }, 900);
+      titleHideT = setTimeout(() => { if (!inTitleZone && !uiLocked) setTitleUI(false); }, 5000);
     }
   };
   addEventListener('pointermove', e => handleHoverZone(e.clientX, e.clientY, e.pointerType === 'touch'), { passive: true });
   addEventListener('pointerdown', e => { if (e.pointerType === 'touch') handleHoverZone(e.clientX, e.clientY, true); }, { passive: true });
-  document.addEventListener('pointerleave', () => { inDockZone = inTitleZone = false; clearTimeout(dockDwellT); clearTimeout(titleDwellT); if (!document.body.classList.contains('tuneopen')) setDockUI(false); setTitleUI(false); });
+  document.addEventListener('pointerleave', () => { inDockZone = inTitleZone = false; clearTimeout(dockDwellT); clearTimeout(titleDwellT); if (!document.body.classList.contains('tuneopen') && !uiLocked) { setDockUI(false); setTitleUI(false); } });
   const applyTitleFont = (el, k, scale) => {
     const tf = TITLE_FONTS[k] || FONT_POOL[0];
     el.style.fontFamily = tf.f;
@@ -1418,7 +1448,75 @@ body.tuneopen .sheet { opacity: 1; transform: translate(-50%, 0) scale(1); point
         c.globalCompositeOperation = 'source-over';
         c.fillStyle = '#05060b'; c.fillRect(0, 0, w, h);
         c.globalCompositeOperation = 'lighter';
-        if (fam === 'sandfall') {
+        if (fam === 'keybed') {
+          c.globalCompositeOperation = 'source-over';
+          c.fillStyle = '#0c0d12'; c.fillRect(0, 0, w, h);
+          c.fillStyle = '#181b24'; c.fillRect(w * 0.1, h * 0.24, w * 0.8, h * 0.52);
+          for (let r = 0; r < 3; r++) for (let col = 0; col < 7; col++) {
+            const lit = ((Math.floor(s * 5) + r * 3 + col) % 9 === 0);
+            c.fillStyle = lit ? '#d69766' : '#262a37';
+            c.fillRect(w * (0.14 + col * 0.105), h * (0.3 + r * 0.14), w * 0.085, h * 0.1);
+          }
+        } else if (fam === 'thunder') {
+          c.globalCompositeOperation = 'source-over';
+          const fl = Math.sin(s * 3.5) > 0.82 ? 1 : 0;
+          c.fillStyle = fl ? '#1a233b' : '#050812'; c.fillRect(0, 0, w, h);
+          c.globalCompositeOperation = 'lighter';
+          c.strokeStyle = `rgba(215,235,255,${0.55 + fl * 0.45})`; c.lineWidth = 1.8;
+          c.beginPath(); c.moveTo(cx, 0); c.lineTo(cx - 12, h * 0.34); c.lineTo(cx + 8, h * 0.58); c.lineTo(cx - 6, h); c.stroke();
+        } else if (fam === 'subbass') {
+          c.globalCompositeOperation = 'source-over';
+          c.fillStyle = '#07070d'; c.fillRect(0, 0, w, h);
+          const pulse = 0.5 + 0.5 * Math.sin(s * 3.8);
+          const R = m * (0.24 + pulse * 0.04);
+          c.strokeStyle = `rgba(245,198,136,${0.25 + pulse * 0.55})`; c.lineWidth = 1.6;
+          c.beginPath(); c.arc(cx, cy, R * 1.45, 0, TAU); c.stroke();
+          c.fillStyle = '#191c28'; c.beginPath(); c.arc(cx, cy, R, 0, TAU); c.fill();
+          c.fillStyle = '#2d3244'; c.beginPath(); c.arc(cx, cy, R * 0.42, 0, TAU); c.fill();
+        } else if (fam === 'dominoes') {
+          c.globalCompositeOperation = 'source-over';
+          c.fillStyle = '#0b0c12'; c.fillRect(0, 0, w, h);
+          for (let i = 0; i < 18; i++) {
+            const a = i * 0.44, rr = m * (0.1 + i * 0.018), fall = ((s * 5) % 18) > i;
+            c.save(); c.translate(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); c.rotate(a + Math.PI * 0.5);
+            c.fillStyle = fall ? '#e8c488' : '#eae4d8';
+            c.fillRect(-3, -6, fall ? 11 : 4, 12);
+            c.restore();
+          }
+        } else if (fam === 'magnets') {
+          c.globalCompositeOperation = 'source-over';
+          c.fillStyle = '#0a0c13'; c.fillRect(0, 0, w, h);
+          const pts2 = [[-28,-12,1],[26,-10,-1],[-12,22,-1],[20,18,1],[0,-2,1]];
+          c.strokeStyle = 'rgba(180,218,255,0.32)'; c.lineWidth = 1;
+          for (let i = 0; i < pts2.length; i++) for (let j = i + 1; j < pts2.length; j++) {
+            if (pts2[i][2] !== pts2[j][2]) { c.beginPath(); c.moveTo(cx + pts2[i][0], cy + pts2[i][1]); c.lineTo(cx + pts2[j][0], cy + pts2[j][1]); c.stroke(); }
+          }
+          pts2.forEach(([ox, oy, pol], i) => {
+            const x = cx + ox + Math.sin(s * 1.4 + i) * 3, y = cy + oy + Math.cos(s + i) * 3, rr = 12;
+            const g = c.createRadialGradient(x - 4, y - 4, 1, x, y, rr);
+            g.addColorStop(0, '#fff'); g.addColorStop(0.4, pol > 0 ? '#b8d0ee' : '#e6bc9c'); g.addColorStop(1, '#1a1e2a');
+            c.fillStyle = g; c.beginPath(); c.arc(x, y, rr, 0, TAU); c.fill();
+          });
+        } else if (fam === 'zenstones') {
+          c.globalCompositeOperation = 'source-over';
+          c.fillStyle = '#0c0d12'; c.fillRect(0, 0, w, h);
+          c.strokeStyle = 'rgba(255,255,255,0.05)'; c.lineWidth = 1;
+          for (let rr = 22; rr < m * 0.6; rr += 14) { c.beginPath(); c.arc(cx, cy, rr, 0, TAU); c.stroke(); }
+          [[-24, -10, 17], [22, -14, 15], [2, 16, 19], [-28, 22, 12], [30, 18, 13]].forEach(([ox, oy, rr], i) => {
+            const x = cx + ox + Math.sin(s + i) * 3, y = cy + oy + Math.cos(s * 0.8 + i) * 2;
+            const g = c.createRadialGradient(x - rr * 0.3, y - rr * 0.3, 1, x, y, rr);
+            g.addColorStop(0, '#6a6e76'); g.addColorStop(1, '#1a1c22');
+            c.fillStyle = g; c.beginPath(); c.ellipse(x, y, rr * 1.08, rr * 0.92, i, 0, TAU); c.fill();
+          });
+        } else if (fam === 'tactile') {
+          c.globalCompositeOperation = 'source-over';
+          c.fillStyle = '#0c0d12'; c.fillRect(0, 0, w, h);
+          c.strokeStyle = 'rgba(232,196,136,0.45)'; c.lineWidth = 1.6;
+          c.beginPath(); c.arc(cx, cy, m * 0.34, 0, TAU); c.stroke();
+          c.fillStyle = '#242834'; c.beginPath(); c.arc(cx, cy, m * 0.26, 0, TAU); c.fill();
+          const a = s * 1.1;
+          c.fillStyle = '#f2c67c'; c.beginPath(); c.arc(cx + Math.cos(a) * m * 0.16, cy + Math.sin(a) * m * 0.16, 4, 0, TAU); c.fill();
+        } else if (fam === 'sandfall') {
           c.globalCompositeOperation = 'source-over';
           c.fillStyle = '#09080f'; c.fillRect(0, 0, w, h);
           c.fillStyle = '#e4b86a'; c.beginPath(); c.moveTo(0, h);
@@ -1916,10 +2014,10 @@ body.tuneopen .sheet { opacity: 1; transform: translate(-50%, 0) scale(1); point
   let galRaf = 0, tiles = [], galIO = null, galFilter = 'all', galQuery = '';
   const closeGal = () => { cancelAnimationFrame(galRaf); if (galIO) galIO.disconnect(); if ($('gal')) $('gal').hidden = true; };
   const openGal = (keepFocus) => {
-    const baseList = galFilter === 'worlds' ? WORLD_LIST : galFilter === 'kinetic' ? KINETIC_LIST : galFilter === 'drift' ? DRIFT_LIST : MODELIST;
+    const baseList = galFilter === 'worlds' ? WORLD_LIST : galFilter === 'kinetic' ? KINETIC_LIST : galFilter === 'drift' ? DRIFT_LIST : galFilter === 'asmr' ? ASMR_LIST : MODELIST;
     const q = galQuery.trim().toLowerCase();
     const list = q ? baseList.filter(([k, nm]) => nm.toLowerCase().includes(q) || k.toLowerCase().includes(q)) : baseList;
-    $('galTitle').textContent = (galFilter === 'all' ? 'All' : galFilter === 'worlds' ? 'Worlds' : galFilter === 'kinetic' ? 'Kinetic' : 'Drift') + ' · ' + list.length;
+    $('galTitle').textContent = (galFilter === 'all' ? 'All' : galFilter === 'worlds' ? 'Worlds' : galFilter === 'kinetic' ? 'Kinetic' : galFilter === 'asmr' ? 'Tactile' : 'Drift') + ' · ' + list.length;
     $('gg').innerHTML = list.map(([k, nm]) => '<button class="card" type="button" data-k="' + k + '" aria-label="' + nm + '"><canvas></canvas><span>' + nm + '</span></button>').join('');
     const cur = curKey();
     if (galIO) galIO.disconnect();
@@ -2028,7 +2126,7 @@ body.tuneopen .sheet { opacity: 1; transform: translate(-50%, 0) scale(1); point
   $('modes').addEventListener('click', e => { const m = e.target.closest('[data-mode]'); if (m) { if (S.view === 'ink') S.imode = m.dataset.mode; else S.mode = m.dataset.mode; sync(); } });
   [['sym', 'sym', 1], ['flow', 'flow', 1], ['trail', 'trail', 1], ['count', 'count', 1]].forEach(([id, k]) => $(id).addEventListener('input', () => { S[k] = +$(id).value; if (k === 'sym' && S.sym > 1) S.msym = S.sym; sync(); }));
   $('refl').addEventListener('change', () => { S.refl = $('refl').checked; sync(); });
-  $('tuneb').addEventListener('click', () => { const on = $('tuneb').getAttribute('aria-expanded') !== 'true'; document.body.classList.toggle('tuneopen', on); $('tune').classList.toggle('on', on); $('tuneI').classList.toggle('on', on); $('tuneb').setAttribute('aria-expanded', on); });
+  $('tuneb').addEventListener('click', () => { const on = $('tuneb').getAttribute('aria-expanded') !== 'true'; document.body.classList.toggle('tuneopen', on); $('tune').classList.toggle('on', on); $('tuneI').classList.toggle('on', on); $('tuneb').setAttribute('aria-expanded', on); postWorld({ type: 'drift:ui', dock: uiDockOn && !on }); });
   $('pause').addEventListener('click', () => { S.paused = !S.paused; sync(); });
   $('newb').addEventListener('click', () => newWorld());
   $('clearb').addEventListener('click', () => { wipe(1); for (let i = 0; i < MAX; i++) respawn(i); });

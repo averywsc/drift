@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="drift-bridge.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Thunder</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #04060d; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; }
+  h1 { position: fixed; top: 20px; left: 24px; margin: 0; color: #dce7f7; font: 300 1.8rem/1 Georgia, serif; pointer-events: none; }
+  nav#n { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; }
+</style>
+<link rel="stylesheet" href="drift-bridge.css">
+</head>
+<body>
+<canvas id="c" aria-label="Atmospheric midnight thunderstorm with lightning and rolling thunder"></canvas>
+<h1>Thunder</h1>
+<nav id="n" aria-label="Storm Intensity"></nav>
+<script>
+(() => {
+  'use strict';
+  const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+  const MODES = ['Distant', 'Squall', 'Tempest'];
+  let mode = 1;
+  const nav = document.getElementById('n');
+  const btns = MODES.map((nm, i) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = nm;
+    if (i === 1) b.className = 'on';
+    b.onclick = () => { mode = i; btns.forEach(x => x.classList.remove('on')); b.classList.add('on'); };
+    nav.appendChild(b); return b;
+  });
+
+  // Pure ASMR Rolling Thunder, Lightning Crack & Rain Foley (zero music)
+  let AC = null, rainGain = null, windGain = null, thunderBuf = null;
+  const wakeAudio = () => {
+    if (AC) { if (AC.state === 'suspended') AC.resume().catch(() => {}); return; }
+    const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
+    AC = new A();
+    const len = AC.sampleRate * 3;
+    const nbuf = AC.createBuffer(2, len, AC.sampleRate);
+    for (let ch = 0; ch < 2; ch++) {
+      const d = nbuf.getChannelData(ch);
+      let b0 = 0, b1 = 0;
+      for (let i = 0; i < len; i++) {
+        const w = Math.random() * 2 - 1;
+        b0 = 0.992 * b0 + w * 0.06; b1 = 0.96 * b1 + w * 0.14;
+        d[i] = (b0 + b1 + w * 0.25) * 0.35;
+      }
+    }
+    const rs = AC.createBufferSource(); rs.buffer = nbuf; rs.loop = true;
+    const rf = AC.createBiquadFilter(); rf.type = 'bandpass'; rf.frequency.value = 2600; rf.Q.value = 0.45;
+    rainGain = AC.createGain(); rainGain.gain.value = 0.08;
+    rs.connect(rf); rf.connect(rainGain); rainGain.connect(AC.destination); rs.start();
+
+    const ws = AC.createBufferSource(); ws.buffer = nbuf; ws.loop = true;
+    const wf = AC.createBiquadFilter(); wf.type = 'lowpass'; wf.frequency.value = 220;
+    windGain = AC.createGain(); windGain.gain.value = 0.08;
+    ws.connect(wf); wf.connect(windGain); windGain.connect(AC.destination); ws.start();
+
+    // Long brown-noise buffer for rolling thunder
+    const tlen = AC.sampleRate * 4.5;
+    thunderBuf = AC.createBuffer(2, tlen, AC.sampleRate);
+    for (let ch = 0; ch < 2; ch++) {
+      const d = thunderBuf.getChannelData(ch);
+      let last = 0;
+      for (let i = 0; i < tlen; i++) {
+        const w = Math.random() * 2 - 1;
+        last = (last + 0.045 * w) / 1.045;
+        d[i] = last * 3.8;
+      }
+    }
+  };
+
+  const playThunder = (pan, close) => {
+    if (!AC || AC.state !== 'running') return;
+    const now = AC.currentTime;
+    const delay = close ? 0.05 : 0.35 + Math.random() * 0.5;
+    const at = now + delay;
+    const src = AC.createBufferSource(); src.buffer = thunderBuf;
+    const lp = AC.createBiquadFilter(); lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(close ? 950 : 280, at);
+    lp.frequency.exponentialRampToValueAtTime(75, at + 3.8);
+    const g = AC.createGain();
+    g.gain.setValueAtTime(0.001, at);
+    g.gain.linearRampToValueAtTime(close ? 0.52 : 0.3, at + (close ? 0.04 : 0.32));
+    g.gain.exponentialRampToValueAtTime(close ? 0.24 : 0.16, at + 0.9);
+    g.gain.linearRampToValueAtTime(close ? 0.28 : 0.14, at + 1.5);
+    g.gain.exponentialRampToValueAtTime(0.001, at + 4.3);
+    src.connect(lp); lp.connect(g);
+    if (AC.createStereoPanner) { const p = AC.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); g.connect(p); p.connect(AC.destination); }
+    else g.connect(AC.destination);
+    src.start(at); src.stop(at + 4.4);
+  };
+
+  let W = 0, H = 0, dpr = 1;
+  const clouds = [], rain = [], bolts = [];
+  let flash = 0, nextBolt = 120;
+  const resize = () => {
+    dpr = Math.min(2, devicePixelRatio || 1);
+    W = cv.width = Math.round(innerWidth * dpr);
+    H = cv.height = Math.round(innerHeight * dpr);
+    clouds.length = 0; rain.length = 0;
+    for (let i = 0; i < 18; i++) {
+      clouds.push({ x: Math.random() * W, y: H * (0.04 + Math.random() * 0.38), rx: W * (0.14 + Math.random() * 0.22), ry: H * (0.08 + Math.random() * 0.14), vx: (0.12 + Math.random() * 0.25) * dpr, ph: Math.random() * 6.28 });
+    }
+    for (let i = 0; i < 160; i++) {
+      rain.push({ x: Math.random() * W, y: Math.random() * H, l: (14 + Math.random() * 26) * dpr, s: (9 + Math.random() * 12) * dpr });
+    }
+  };
+  resize();
+  addEventListener('resize', resize);
+
+  const makeBolt = (sx, sy, tx, ty, close) => {
+    const segs = [];
+    const build = (x0, y0, x1, y1, depth, w) => {
+      const steps = depth === 0 ? 18 : 8;
+      let px = x0, py = y0;
+      for (let i = 1; i <= steps; i++) {
+        const f = i / steps;
+        const j = (depth === 0 ? 48 : 24) * dpr * (1 - Math.abs(f - 0.5) * 1.6);
+        const nx = x0 + (x1 - x0) * f + (i < steps ? (Math.random() - 0.5) * j : 0);
+        const ny = y0 + (y1 - y0) * f + (i < steps ? (Math.random() - 0.5) * j * 0.25 : 0);
+        segs.push([px, py, nx, ny, w]);
+        if (depth < 2 && i > 2 && i < steps - 2 && Math.random() < (depth === 0 ? 0.34 : 0.2)) {
+          const ang = (Math.random() - 0.5) * 1.4;
+          const bl = Math.hypot(x1 - x0, y1 - y0) * (0.28 + Math.random() * 0.22);
+          build(nx, ny, nx + Math.sin(ang) * bl, ny + Math.cos(ang) * bl * 0.75, depth + 1, w * 0.5);
+        }
+        px = nx; py = ny;
+      }
+    };
+    build(sx, sy, tx, ty, 0, close ? 2.8 * dpr : 1.8 * dpr);
+    bolts.push({ segs, a: 1, x: sx, y: sy });
+    flash = Math.min(1, flash + (close ? 0.85 : 0.45));
+    playThunder((tx / W) * 2 - 1, close);
+  };
+
+  cv.addEventListener('pointerdown', e => {
+    wakeAudio();
+    const r = cv.getBoundingClientRect();
+    const tx = (e.clientX - r.left) * dpr, ty = (e.clientY - r.top) * dpr;
+    makeBolt(tx + (Math.random() - 0.5) * W * 0.16, 0, tx, Math.max(H * 0.55, ty), true);
+  });
+
+  let t = 0;
+  const frame = () => {
+    t++;
+    flash *= 0.88;
+    if (--nextBolt <= 0) {
+      const sx = W * (0.12 + Math.random() * 0.76);
+      makeBolt(sx, 0, sx + (Math.random() - 0.5) * W * 0.18, H * (0.68 + Math.random() * 0.28), mode === 2);
+      nextBolt = mode === 2 ? 95 + (Math.random() * 110 | 0) : mode === 1 ? 190 + (Math.random() * 210 | 0) : 340 + (Math.random() * 280 | 0);
+    }
+    if (AC && AC.state === 'running') {
+      const now = AC.currentTime;
+      rainGain.gain.setTargetAtTime(mode === 2 ? 0.14 : mode === 1 ? 0.08 : 0.04, now, 0.3);
+      windGain.gain.setTargetAtTime(mode === 2 ? 0.12 : 0.06, now, 0.3);
+    }
+
+    // Deep midnight storm sky illuminated by sheet lightning
+    const sky = ctx.createLinearGradient(0, 0, 0, H);
+    const fl = Math.round(flash * 46);
+    sky.addColorStop(0, `rgb(${4 + fl},${7 + fl},${16 + Math.round(fl * 1.4)})`);
+    sky.addColorStop(0.65, `rgb(${8 + Math.round(fl * 0.7)},${13 + Math.round(fl * 0.8)},${24 + Math.round(fl * 1.2)})`);
+    sky.addColorStop(1, '#04060c');
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+
+    // Volumetric layered thunderclouds
+    for (let i = 0; i < clouds.length; i++) {
+      const c = clouds[i];
+      c.x += c.vx * (mode === 2 ? 1.8 : 1);
+      if (c.x - c.rx > W) c.x = -c.rx;
+      const lit = 14 + Math.round(flash * 68);
+      const cg = ctx.createRadialGradient(c.x, c.y, 0, c.x, c.y, c.rx);
+      cg.addColorStop(0, `rgba(${lit},${lit + 8},${lit + 24},0.55)`);
+      cg.addColorStop(0.6, `rgba(${Math.round(lit * 0.5)},${Math.round(lit * 0.6)},${Math.round(lit * 0.85)},0.28)`);
+      cg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = cg;
+      ctx.beginPath(); ctx.ellipse(c.x, c.y, c.rx, c.ry, 0, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Forked lightning bolts with electric bloom
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+    for (let i = bolts.length - 1; i >= 0; i--) {
+      const b = bolts[i]; b.a *= 0.86;
+      if (b.a < 0.02) { bolts.splice(i, 1); continue; }
+      // Cloud illumination halo
+      const hg = ctx.createRadialGradient(b.x, H * 0.14, 0, b.x, H * 0.14, W * 0.42);
+      hg.addColorStop(0, `rgba(185,215,255,${b.a * 0.42})`); hg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = hg; ctx.fillRect(0, 0, W, H);
+      for (let k = 0; k < b.segs.length; k++) {
+        const [x0, y0, x1, y1, w] = b.segs[k];
+        ctx.strokeStyle = `rgba(135,190,255,${b.a * 0.45})`; ctx.lineWidth = w * 4;
+        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+        ctx.strokeStyle = `rgba(245,250,255,${b.a})`; ctx.lineWidth = w;
+        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+      }
+    }
+    ctx.restore();
+
+    // Slanted atmospheric rain streaks
+    const wind = (mode === 2 ? -3.2 : mode === 1 ? -1.8 : -0.8) * dpr;
+    const rn = mode === 2 ? rain.length : mode === 1 ? 110 : 65;
+    ctx.strokeStyle = `rgba(180,205,235,${0.14 + flash * 0.2})`; ctx.lineWidth = 1 * dpr;
+    ctx.beginPath();
+    for (let i = 0; i < rn; i++) {
+      const r = rain[i];
+      r.x += wind; r.y += r.s;
+      if (r.y > H) { r.y = -r.l; r.x = Math.random() * (W + 120 * dpr); }
+      ctx.moveTo(r.x, r.y); ctx.lineTo(r.x - wind * 1.4, r.y - r.l);
+    }
+    ctx.stroke();
+
+    // Subtle distant horizon reflection
+    const hz = ctx.createLinearGradient(0, H * 0.84, 0, H);
+    hz.addColorStop(0, 'rgba(6,10,18,0)'); hz.addColorStop(1, `rgba(${10 + Math.round(flash * 24)},${16 + Math.round(flash * 32)},${28 + Math.round(flash * 48)},0.85)`);
+    ctx.fillStyle = hz; ctx.fillRect(0, H * 0.84, W, H * 0.16);
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

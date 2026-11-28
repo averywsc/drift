@@ -153,13 +153,13 @@
       clearTimeout(topHideT);
       if (!inTopZone) {
         inTopZone = true;
-        if (!topOn) { clearTimeout(topDwellT); topDwellT = setTimeout(() => { if (inTopZone && !ptrDown) setTopUI(true); }, 900); }
+        if (!topOn) { clearTimeout(topDwellT); topDwellT = setTimeout(() => { if (inTopZone && !ptrDown) setTopUI(true); }, 240); }
       }
     } else if (inTopZone) {
       inTopZone = false;
       clearTimeout(topDwellT);
       clearTimeout(topHideT);
-      topHideT = setTimeout(() => { if (!inTopZone) setTopUI(false); }, 1100);
+      topHideT = setTimeout(() => { if (!inTopZone) setTopUI(false); }, 5000);
     }
   };
   const poke = () => {

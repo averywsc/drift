@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="drift-bridge.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dominoes</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #07080d; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: pointer; }
+  h1 { position: fixed; top: 20px; left: 24px; margin: 0; color: #f4efe6; font: 300 1.8rem/1 Georgia, serif; pointer-events: none; }
+  nav#n { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; }
+</style>
+<link rel="stylesheet" href="drift-bridge.css">
+</head>
+<body>
+<canvas id="c" aria-label="Interactive sculpted domino cascade sandbox"></canvas>
+<h1>Dominoes</h1>
+<nav id="n" aria-label="Domino Layout"></nav>
+<script>
+(() => {
+  'use strict';
+  const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+  const TAU = Math.PI * 2;
+  const MODES = ['Spiral', 'Wave', 'Field', 'Draw'];
+  const SOUNDS = ['Ivory', 'Wood', 'Ceramic', 'Glass'];
+  let mode = 0, sndIdx = 0;
+
+  const nav = document.getElementById('n');
+  const btns = MODES.map((nm, i) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = nm;
+    if (i === 0) b.className = 'on';
+    b.onclick = () => { mode = i; btns.forEach(x => x.classList.remove('on')); b.classList.add('on'); rebuild(); };
+    nav.appendChild(b); return b;
+  });
+  const sndBtn = document.createElement('button');
+  sndBtn.type = 'button'; sndBtn.textContent = 'Sound: Ivory';
+  sndBtn.onclick = () => { sndIdx = (sndIdx + 1) % SOUNDS.length; sndBtn.textContent = 'Sound: ' + SOUNDS[sndIdx]; wakeAudio(); playClack(0, 1); };
+  nav.appendChild(sndBtn);
+  const rstBtn = document.createElement('button');
+  rstBtn.type = 'button'; rstBtn.textContent = 'Stand';
+  rstBtn.onclick = () => { tiles.forEach(t => { t.fall = 0; t.falling = false; t.v = 0; t.glow = 0; }); };
+  nav.appendChild(rstBtn);
+
+  // Pure ASMR Crisp Domino Cascade Foley (zero music)
+  let AC = null, clackBuf = null;
+  const wakeAudio = () => {
+    if (AC) { if (AC.state === 'suspended') AC.resume().catch(() => {}); return; }
+    const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
+    AC = new A();
+    clackBuf = AC.createBuffer(1, 700, AC.sampleRate);
+    const d = clackBuf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 6.5);
+  };
+  let lastClackAt = 0;
+  const playClack = (pan, pitchMul) => {
+    if (!AC || AC.state !== 'running') return;
+    const now = AC.currentTime;
+    if (now - lastClackAt < 0.016) return;
+    lastClackAt = now;
+    const pm = (pitchMul || 1) * (0.95 + Math.random() * 0.1);
+    const dest = AC.createStereoPanner ? AC.createStereoPanner() : AC.destination;
+    if (dest !== AC.destination) { dest.pan.value = Math.max(-1, Math.min(1, pan)); dest.connect(AC.destination); }
+
+    const cfg = [
+      { nf: 2700, nq: 3.1, f1: 720,  f2: 1480, dec: 0.038, type: 'sine' },     // Ivory
+      { nf: 1750, nq: 2.2, f1: 390,  f2: 780,  dec: 0.032, type: 'sine' },     // Wood
+      { nf: 3600, nq: 3.8, f1: 1080, f2: 2150, dec: 0.044, type: 'triangle' }, // Ceramic
+      { nf: 5600, nq: 5.0, f1: 1950, f2: 3800, dec: 0.062, type: 'sine' }      // Glass
+    ][sndIdx];
+
+    const ns = AC.createBufferSource(); ns.buffer = clackBuf;
+    const f = AC.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = cfg.nf * pm; f.Q.value = cfg.nq;
+    const ng = AC.createGain(); ng.gain.value = 0.32;
+    ns.connect(f); f.connect(ng); ng.connect(dest); ns.start(now);
+
+    [[cfg.f1, 0.24], [cfg.f2, 0.11]].forEach(([fr, amp]) => {
+      const o = AC.createOscillator(), g = AC.createGain();
+      o.type = cfg.type;
+      o.frequency.setValueAtTime(fr * pm, now);
+      o.frequency.exponentialRampToValueAtTime(fr * pm * 0.72, now + cfg.dec);
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(amp, now + 0.0015);
+      g.gain.exponentialRampToValueAtTime(0.0006, now + cfg.dec);
+      o.connect(g); g.connect(dest); o.start(now); o.stop(now + cfg.dec + 0.01);
+    });
+  };
+
+  let W = 0, H = 0, dpr = 1;
+  const tiles = [], sparks = [];
+  const resize = () => {
+    dpr = Math.min(2, devicePixelRatio || 1);
+    W = cv.width = Math.round(innerWidth * dpr);
+    H = cv.height = Math.round(innerHeight * dpr);
+    rebuild();
+  };
+  const addTile = (x, y, ang, hue) => {
+    tiles.push({ x, y, ang, fall: 0, falling: false, v: 0, glow: 0, hue });
+  };
+  const rebuild = () => {
+    tiles.length = 0; sparks.length = 0;
+    const cx = W * 0.5, cy = H * 0.5, m = Math.min(W, H);
+    if (mode === 0) {
+      // Golden Archimedes spiral
+      let a = 0.4, rr = m * 0.06;
+      for (let i = 0; i < 130 && rr < m * 0.45; i++) {
+        addTile(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr, a + Math.PI * 0.5, 34 + (i / 130) * 18);
+        const step = Math.max(16 * dpr, m * 0.028);
+        a += step / Math.max(rr, 20 * dpr);
+        rr += step * 0.068;
+      }
+    } else if (mode === 1) {
+      // Twin weaving sine waves
+      for (let wv = 0; wv < 2; wv++) {
+        const count = 46;
+        for (let i = 0; i < count; i++) {
+          const f = i / (count - 1);
+          const x = W * (0.1 + 0.8 * f);
+          const ph = f * Math.PI * 3 + wv * Math.PI;
+          const y = cy + Math.sin(ph) * H * 0.22;
+          const dy = Math.cos(ph) * H * 0.22 * (Math.PI * 3 / (W * 0.8));
+          addTile(x, y, Math.atan2(dy, 1), wv === 0 ? 36 : 205);
+        }
+      }
+    } else if (mode === 2) {
+      // Radial domino field
+      const sp = Math.max(26 * dpr, m * 0.044);
+      const cols = Math.min(18, Math.floor((W - 80 * dpr) / sp));
+      const rows = Math.min(12, Math.floor((H - 120 * dpr) / sp));
+      const ox = (W - (cols - 1) * sp) * 0.5, oy = (H - (rows - 1) * sp) * 0.5;
+      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+        const x = ox + c * sp, y = oy + r * sp;
+        addTile(x, y, Math.atan2(y - cy, x - cx), 32 + ((r + c) / (rows + cols)) * 22);
+      }
+    }
+  };
+  resize();
+  addEventListener('resize', resize);
+
+  const ptr = { down: false, lx: -999, ly: -999 };
+  const getPos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * dpr, (e.clientY - r.top) * dpr]; };
+
+  const toppleNear = (x, y) => {
+    let best = null, bd = 42 * dpr;
+    for (let i = 0; i < tiles.length; i++) {
+      const t = tiles[i], d = Math.hypot(t.x - x, t.y - y);
+      if (d < bd && !t.falling && t.fall < 0.05) { bd = d; best = t; }
+    }
+    if (best) {
+      best.falling = true; best.v = 0.08; best.glow = 1;
+      playClack((best.x / W) * 2 - 1, 1);
+      if (navigator.vibrate) navigator.vibrate(4);
+      return true;
+    }
+    return false;
+  };
+
+  cv.addEventListener('pointerdown', e => {
+    cv.setPointerCapture(e.pointerId);
+    const [x, y] = getPos(e); ptr.down = true; ptr.lx = x; ptr.ly = y;
+    wakeAudio();
+    if (!toppleNear(x, y) && mode === 3) {
+      addTile(x, y, 0, 36);
+      playClack((x / W) * 2 - 1, 1.25);
+    }
+  });
+  cv.addEventListener('pointermove', e => {
+    if (!ptr.down || mode !== 3) return;
+    const [x, y] = getPos(e);
+    const d = Math.hypot(x - ptr.lx, y - ptr.ly);
+    if (d > 22 * dpr && tiles.length < 240) {
+      addTile(x, y, Math.atan2(y - ptr.ly, x - ptr.lx), 34 + (tiles.length % 20));
+      playClack((x / W) * 2 - 1, 1.3);
+      ptr.lx = x; ptr.ly = y;
+    }
+  });
+  ['pointerup', 'pointercancel'].forEach(ev => cv.addEventListener(ev, () => { ptr.down = false; }));
+
+  let autoStand = 0;
+  const frame = () => {
+    // Velvet obsidian studio table
+    const bg = ctx.createRadialGradient(W * 0.5, H * 0.45, 0, W * 0.5, H * 0.5, Math.hypot(W, H) * 0.7);
+    bg.addColorStop(0, '#151720'); bg.addColorStop(0.6, '#0b0c12'); bg.addColorStop(1, '#050609');
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+    let activeCount = 0, fallenCount = 0;
+    const reach = (mode === 2 ? 36 : 30) * dpr;
+
+    for (let i = 0; i < tiles.length; i++) {
+      const t = tiles[i];
+      t.glow *= 0.92;
+      if (t.falling) {
+        activeCount++;
+        t.v = Math.min(0.16, t.v + 0.014);
+        const prevFall = t.fall;
+        t.fall = Math.min(1, t.fall + t.v);
+        // Trigger neighbors cleanly right as tile strikes
+        if (prevFall < 0.42 && t.fall >= 0.42) {
+          for (let j = 0; j < tiles.length; j++) {
+            const o = tiles[j];
+            if (i !== j && !o.falling && o.fall === 0) {
+              const dx = o.x - t.x, dy = o.y - t.y, d = Math.hypot(dx, dy);
+              if (d < reach) {
+                if (mode === 2) o.ang = Math.atan2(dy, dx);
+                o.falling = true; o.v = 0.085; o.glow = 1;
+                playClack((o.x / W) * 2 - 1, 0.88 + ((j % 16) / 16) * 0.28);
+                sparks.push({ x: o.x, y: o.y, r: 3 * dpr, maxR: 22 * dpr, a: 0.7, hue: o.hue });
+              }
+            }
+          }
+        }
+        if (t.fall >= 1) t.falling = false;
+      }
+      if (t.fall >= 1) fallenCount++;
+
+      // Sculpted 3D foreshortened domino tile
+      ctx.save();
+      ctx.translate(t.x, t.y);
+      ctx.rotate(t.ang);
+      const thick = 5.5 * dpr, slab = 20 * dpr, wid = 13.5 * dpr;
+      const len = thick + Math.sin(t.fall * Math.PI * 0.5) * slab;
+      const shift = t.fall * slab * 0.42;
+
+      // Soft contact shadow
+      ctx.fillStyle = 'rgba(0,0,0,0.48)';
+      ctx.beginPath(); ctx.roundRect(-thick * 0.5 + shift + 3 * dpr, -wid * 0.5 + 4 * dpr, len, wid, 3 * dpr); ctx.fill();
+
+      // Ivory / champagne gold domino body
+      const dg = ctx.createLinearGradient(-thick * 0.5 + shift, 0, -thick * 0.5 + shift + len, 0);
+      if (t.fall > 0.08) {
+        dg.addColorStop(0, `hsla(${t.hue},72%,84%,0.96)`);
+        dg.addColorStop(0.55, `hsla(${t.hue},65%,64%,0.95)`);
+        dg.addColorStop(1, `hsla(${t.hue},58%,42%,0.95)`);
+      } else {
+        dg.addColorStop(0, '#f7f3eb');
+        dg.addColorStop(1, '#bcb5a8');
+      }
+      ctx.fillStyle = dg;
+      ctx.beginPath(); ctx.roundRect(-thick * 0.5 + shift, -wid * 0.5, len, wid, 2.8 * dpr); ctx.fill();
+
+      // Subtle top edge highlight & inlaid brass divider pip
+      ctx.strokeStyle = t.glow > 0.1 ? `hsla(${t.hue},100%,88%,0.9)` : 'rgba(255,255,255,0.32)';
+      ctx.lineWidth = 0.9 * dpr; ctx.stroke();
+      if (t.fall > 0.35) {
+        ctx.fillStyle = 'rgba(30,24,18,0.45)';
+        ctx.fillRect(-thick * 0.5 + shift + len * 0.48, -wid * 0.36, 1.2 * dpr, wid * 0.72);
+      }
+      ctx.restore();
+    }
+
+    // Soft golden strike rings
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const sp = sparks[i]; sp.r += (sp.maxR - sp.r) * 0.22; sp.a *= 0.84;
+      if (sp.a < 0.03) { sparks.splice(i, 1); continue; }
+      ctx.strokeStyle = `hsla(${sp.hue},90%,78%,${sp.a})`; ctx.lineWidth = 1.4 * dpr;
+      ctx.beginPath(); ctx.arc(sp.x, sp.y, sp.r, 0, TAU); ctx.stroke();
+    }
+    ctx.restore();
+
+    // Auto-reset nicely after a completed cascade
+    if (tiles.length > 0 && activeCount === 0 && fallenCount === tiles.length && mode !== 3) {
+      if (++autoStand > 95) {
+        tiles.forEach(t => { t.fall = 0; t.falling = false; t.v = 0; });
+        autoStand = 0;
+      }
+    } else autoStand = 0;
+
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

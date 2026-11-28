@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="drift-bridge.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Keybed</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+  html, body { margin: 0; height: 100%; background: #0a0b0f; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: pointer; }
+  h1 { position: fixed; top: 20px; left: 24px; margin: 0; color: #eceff6; font: 300 1.8rem/1 Georgia, serif; pointer-events: none; }
+  nav#n { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; }
+</style>
+<link rel="stylesheet" href="drift-bridge.css">
+</head>
+<body>
+<canvas id="c" aria-label="Interactive custom mechanical, bubble, clicky, and typewriter keyboard"></canvas>
+<h1>Keybed</h1>
+<nav id="n" aria-label="Switch Type"></nav>
+<script>
+(() => {
+  'use strict';
+  const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+  const PROFILES = [
+    { name: 'Thocky',     caseA: '#171921', caseB: '#0f1117', capA: '#252834', capB: '#1b1e28', accA: '#c98a5b', accB: '#9e653d', led: '255,198,138', txt: '#d8deec' },
+    { name: 'Clicky',     caseA: '#141923', caseB: '#0d1018', capA: '#21293a', capB: '#171d2a', accA: '#5ba8e6', accB: '#3a7bb3', led: '120,210,255', txt: '#dce9f8' },
+    { name: 'Bubble',     caseA: '#1a1624', caseB: '#110e19', capA: '#2c253d', capB: '#201a2e', accA: '#e086b8', accB: '#b55c8e', led: '255,165,220', txt: '#f2e6f7' },
+    { name: 'Typewriter', caseA: '#1b1815', caseB: '#110f0d', capA: '#25211d', capB: '#191613', accA: '#c8a368', accB: '#96743f', led: '255,214,148', txt: '#ede3d2' }
+  ];
+  let prof = 0;
+  const nav = document.getElementById('n');
+  const btns = PROFILES.map((p, i) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = p.name;
+    if (i === 0) b.className = 'on';
+    b.onclick = () => { prof = i; btns.forEach(x => x.classList.remove('on')); b.classList.add('on'); };
+    nav.appendChild(b); return b;
+  });
+
+  // Pure ASMR Mechanical / Clicky / Bubble / Typewriter Acoustic Synthesizer (zero music)
+  let AC = null, nBuf = null;
+  const wakeAudio = () => {
+    if (AC) { if (AC.state === 'suspended') AC.resume().catch(() => {}); return; }
+    const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
+    AC = new A();
+    nBuf = AC.createBuffer(1, 1400, AC.sampleRate);
+    const d = nBuf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 4.8);
+  };
+
+  const playKey = (pan, isUp, isSpace, isEnter) => {
+    if (!AC || AC.state !== 'running') return;
+    const now = AC.currentTime;
+    const jit = 0.94 + Math.random() * 0.12;
+    const spMul = isSpace ? 0.72 : 1;
+    const dest = AC.createStereoPanner ? AC.createStereoPanner() : AC.destination;
+    if (dest !== AC.destination) { dest.pan.value = Math.max(-1, Math.min(1, pan)); dest.connect(AC.destination); }
+
+    if (prof === 0) {
+      // THOCKY: deep creamy lubed PBT mechanical bottom-out
+      const o = AC.createOscillator(), g = AC.createGain();
+      o.type = 'sine';
+      const f = (isUp ? 230 : 155) * spMul * jit;
+      o.frequency.setValueAtTime(f * 1.45, now);
+      o.frequency.exponentialRampToValueAtTime(f * 0.55, now + 0.036);
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(isUp ? 0.14 : 0.32, now + 0.003);
+      g.gain.exponentialRampToValueAtTime(0.0008, now + 0.045);
+      o.connect(g); g.connect(dest); o.start(now); o.stop(now + 0.05);
+
+      const ns = AC.createBufferSource(); ns.buffer = nBuf;
+      const nf = AC.createBiquadFilter(); nf.type = 'bandpass'; nf.frequency.value = (isUp ? 1600 : 1150) * jit; nf.Q.value = 1.4;
+      const ng = AC.createGain(); ng.gain.value = isUp ? 0.08 : 0.18;
+      ns.connect(nf); nf.connect(ng); ng.connect(dest); ns.start(now);
+    } else if (prof === 1) {
+      // CLICKY: crisp click-bar Blue switch double-snap
+      const ns = AC.createBufferSource(); ns.buffer = nBuf;
+      const nf = AC.createBiquadFilter(); nf.type = 'highpass'; nf.frequency.value = (isUp ? 3600 : 2800) * jit;
+      const ng = AC.createGain(); ng.gain.value = isUp ? 0.16 : 0.34;
+      ns.connect(nf); nf.connect(ng); ng.connect(dest); ns.start(now);
+
+      const o = AC.createOscillator(), g = AC.createGain();
+      o.type = 'triangle';
+      o.frequency.setValueAtTime((isUp ? 2200 : 3100) * jit, now);
+      o.frequency.exponentialRampToValueAtTime(620 * spMul, now + 0.018);
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(isUp ? 0.11 : 0.22, now + 0.0015);
+      g.gain.exponentialRampToValueAtTime(0.0008, now + 0.022);
+      o.connect(g); g.connect(dest); o.start(now); o.stop(now + 0.025);
+    } else if (prof === 2) {
+      // BUBBLE: juicy hollow silicone bubble-pop keyboard
+      const o = AC.createOscillator(), g = AC.createGain();
+      o.type = 'sine';
+      const bf = (isUp ? 320 : 230) * spMul * jit;
+      o.frequency.setValueAtTime(bf * 0.72, now);
+      o.frequency.exponentialRampToValueAtTime(bf * (isUp ? 2.2 : 2.8), now + 0.042);
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(isUp ? 0.14 : 0.28, now + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.0008, now + 0.055);
+      o.connect(g); g.connect(dest); o.start(now); o.stop(now + 0.06);
+    } else {
+      // TYPEWRITER: sharp metallic keybar clack + subtle brass carriage ding on Enter
+      const ns = AC.createBufferSource(); ns.buffer = nBuf;
+      const nf = AC.createBiquadFilter(); nf.type = 'bandpass'; nf.frequency.value = (isUp ? 2100 : 3400) * jit; nf.Q.value = 2.6;
+      const ng = AC.createGain(); ng.gain.value = isUp ? 0.12 : 0.38;
+      ns.connect(nf); nf.connect(ng); ng.connect(dest); ns.start(now);
+
+      const o = AC.createOscillator(), g = AC.createGain();
+      o.type = 'square';
+      o.frequency.setValueAtTime(420 * jit, now);
+      o.frequency.exponentialRampToValueAtTime(110, now + 0.024);
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(isUp ? 0.05 : 0.14, now + 0.002);
+      g.gain.exponentialRampToValueAtTime(0.0008, now + 0.028);
+      o.connect(g); g.connect(dest); o.start(now); o.stop(now + 0.032);
+
+      if (isEnter && !isUp) {
+        const bell = AC.createOscillator(), bg = AC.createGain();
+        bell.type = 'sine'; bell.frequency.value = 2380;
+        bg.gain.setValueAtTime(0.001, now + 0.04);
+        bg.gain.linearRampToValueAtTime(0.14, now + 0.046);
+        bg.gain.exponentialRampToValueAtTime(0.0006, now + 0.55);
+        bell.connect(bg); bg.connect(dest); bell.start(now + 0.04); bell.stop(now + 0.58);
+      }
+    }
+  };
+
+  // 65% Custom Mechanical Keyboard Layout (every row sums to EXACTLY 15.0u so keys NEVER overflow)
+  const ROWS = [
+    [['Esc',1,1],['1',1],['2',1],['3',1],['4',1],['5',1],['6',1],['7',1],['8',1],['9',1],['0',1],['-',1],['=',1],['Bksp',2,1]],
+    [['Tab',1.5],['Q',1],['W',1],['E',1],['R',1],['T',1],['Y',1],['U',1],['I',1],['O',1],['P',1],['[',1],[']',1],['\\',1.5]],
+    [['Caps',1.75],['A',1],['S',1],['D',1],['F',1],['G',1],['H',1],['J',1],['K',1],['L',1],[';',1],["'",1],['Enter',2.25,1]],
+    [['Shift',2.25],['Z',1],['X',1],['C',1],['V',1],['B',1],['N',1],['M',1],[',',1],['.',1],['/',1],['Shift',2.75]],
+    [['Ctrl',1.25],['Opt',1.25],['Cmd',1.25],['Space',6.25,1],['Fn',1],['Alt',1],['←',1],['↓',1],['→',1]]
+  ];
+
+  let W = 0, H = 0, dpr = 1, keys = [], ripples = [], kbRect = { x: 0, y: 0, w: 0, h: 0 };
+  const layout = () => {
+    dpr = Math.min(2, devicePixelRatio || 1);
+    W = cv.width = Math.round(innerWidth * dpr);
+    H = cv.height = Math.round(innerHeight * dpr);
+    keys = [];
+    const maxW = Math.min(W * 0.9, 1020 * dpr);
+    const pad = Math.round(maxW * 0.024), gap = Math.max(4, Math.round(maxW * 0.0075));
+    const innerW = maxW - pad * 2;
+    const kh = Math.min((innerW - gap * 14) / 15, (H * 0.56 - pad * 2 - gap * 4) / 5);
+    const totalW = maxW;
+    const totalH = kh * 5 + gap * 4 + pad * 2;
+    const ox = (W - totalW) * 0.5, oy = (H - totalH) * 0.5;
+    kbRect = { x: ox, y: oy, w: totalW, h: totalH, r: Math.max(14, pad * 0.85) };
+
+    ROWS.forEach((row, ri) => {
+      const sumU = row.reduce((a, r) => a + r[1], 0);
+      const rowUnit = (innerW - gap * (row.length - 1)) / sumU;
+      let cx = ox + pad;
+      const cy = oy + pad + ri * (kh + gap);
+      row.forEach(([label, u, acc]) => {
+        const kw = u * rowUnit;
+        keys.push({
+          label, code: label.toLowerCase(), x: cx, y: cy, w: kw, h: kh,
+          acc: !!acc, down: false, dep: 0, glow: 0
+        });
+        cx += kw + gap;
+      });
+    });
+  };
+  layout();
+  addEventListener('resize', layout);
+
+  const pressKey = (k, on) => {
+    if (!k) return;
+    if (on && !k.down) {
+      k.down = true; k.glow = 1;
+      ripples.push({ x: k.x + k.w * 0.5, y: k.y + k.h * 0.5, r: k.h * 0.35, maxR: k.h * 2.8, a: 0.75 });
+      wakeAudio();
+      playKey(((k.x + k.w * 0.5) / W) * 2 - 1, false, k.label === 'Space', k.label === 'Enter');
+      if (navigator.vibrate) navigator.vibrate(4);
+    } else if (!on && k.down) {
+      k.down = false;
+      playKey(((k.x + k.w * 0.5) / W) * 2 - 1, true, k.label === 'Space', false);
+    }
+  };
+
+  // Real physical keyboard support!
+  const mapKey = e => {
+    const k = e.key;
+    if (k === ' ') return keys.find(x => x.label === 'Space');
+    if (k === 'Enter') return keys.find(x => x.label === 'Enter');
+    if (k === 'Backspace') return keys.find(x => x.label === 'Bksp');
+    if (k === 'Tab') return keys.find(x => x.label === 'Tab');
+    if (k === 'Escape') return keys.find(x => x.label === 'Esc');
+    if (k === 'CapsLock') return keys.find(x => x.label === 'Caps');
+    if (k === 'Shift') return keys.find(x => x.label === 'Shift');
+    if (k === 'Control') return keys.find(x => x.label === 'Ctrl');
+    if (k === 'Alt') return keys.find(x => x.label === 'Opt');
+    if (k === 'Meta') return keys.find(x => x.label === 'Cmd');
+    const low = k.toLowerCase();
+    return keys.find(x => x.code === low);
+  };
+  addEventListener('keydown', e => {
+    if (e.repeat) return;
+    const k = mapKey(e);
+    if (k) { pressKey(k, true); if (e.key === 'Tab' || e.key === ' ') e.preventDefault(); }
+  });
+  addEventListener('keyup', e => {
+    const k = mapKey(e);
+    if (k) pressKey(k, false);
+  });
+
+  // Mouse & touch support (tap or glide across keys!)
+  const ptr = { down: false, cur: null };
+  const hitKey = e => {
+    const r = cv.getBoundingClientRect();
+    const x = (e.clientX - r.left) * dpr, y = (e.clientY - r.top) * dpr;
+    return keys.find(k => x >= k.x && x <= k.x + k.w && y >= k.y && y <= k.y + k.h) || null;
+  };
+  cv.addEventListener('pointerdown', e => {
+    cv.setPointerCapture(e.pointerId); ptr.down = true;
+    const k = hitKey(e); ptr.cur = k; pressKey(k, true);
+  });
+  cv.addEventListener('pointermove', e => {
+    if (!ptr.down) return;
+    const k = hitKey(e);
+    if (k !== ptr.cur) { pressKey(ptr.cur, false); ptr.cur = k; pressKey(k, true); }
+  });
+  ['pointerup', 'pointercancel'].forEach(ev => cv.addEventListener(ev, () => {
+    ptr.down = false; pressKey(ptr.cur, false); ptr.cur = null;
+  }));
+
+  const frame = () => {
+    const P = PROFILES[prof];
+    // Studio desk radial lighting
+    const bg = ctx.createRadialGradient(W * 0.5, H * 0.42, 0, W * 0.5, H * 0.5, Math.hypot(W, H) * 0.68);
+    bg.addColorStop(0, '#141722'); bg.addColorStop(0.6, '#0b0c12'); bg.addColorStop(1, '#050609');
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+    // Anodized aluminum keyboard chassis + soft desk shadow
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.78)'; ctx.shadowBlur = 46 * dpr; ctx.shadowOffsetY = 22 * dpr;
+    const cg = ctx.createLinearGradient(kbRect.x, kbRect.y, kbRect.x, kbRect.y + kbRect.h);
+    cg.addColorStop(0, P.caseA); cg.addColorStop(1, P.caseB);
+    ctx.fillStyle = cg;
+    ctx.beginPath(); ctx.roundRect(kbRect.x, kbRect.y, kbRect.w, kbRect.h, kbRect.r); ctx.fill();
+    ctx.restore();
+    // Subtle machined top chamfer highlight
+    ctx.strokeStyle = 'rgba(255,255,255,0.09)'; ctx.lineWidth = 1.2 * dpr;
+    ctx.beginPath(); ctx.roundRect(kbRect.x, kbRect.y, kbRect.w, kbRect.h, kbRect.r); ctx.stroke();
+
+    // Render sculpted keycaps
+    const roundR = prof === 2 ? 16 * dpr : prof === 3 ? 22 * dpr : 8 * dpr;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (let i = 0; i < keys.length; i++) {
+      const k = keys[i];
+      k.dep += ((k.down ? 1 : 0) - k.dep) * 0.38;
+      k.glow *= k.down ? 0.98 : 0.9;
+      const travel = k.dep * 3.8 * dpr;
+      const kr = Math.min(roundR, k.h * 0.46);
+
+      // Recessed key well
+      ctx.fillStyle = '#07080d';
+      ctx.beginPath(); ctx.roundRect(k.x, k.y + 2 * dpr, k.w, k.h, kr); ctx.fill();
+
+      // Subtle under-key LED glow on actuation
+      if (k.glow > 0.03) {
+        ctx.save(); ctx.globalCompositeOperation = 'lighter';
+        ctx.shadowColor = `rgba(${P.led},${k.glow * 0.7})`; ctx.shadowBlur = 18 * dpr;
+        ctx.strokeStyle = `rgba(${P.led},${k.glow * 0.65})`; ctx.lineWidth = 1.8 * dpr;
+        ctx.beginPath(); ctx.roundRect(k.x + 1, k.y + 1, k.w - 2, k.h - 2, kr); ctx.stroke();
+        ctx.restore();
+      }
+
+      // Sculpted keycap body
+      const ky = k.y + travel;
+      const kh = k.h - 2 * dpr;
+      const kg = ctx.createLinearGradient(k.x, ky, k.x, ky + kh);
+      kg.addColorStop(0, k.acc ? P.accA : P.capA);
+      kg.addColorStop(1, k.acc ? P.accB : P.capB);
+      ctx.fillStyle = kg;
+      ctx.beginPath(); ctx.roundRect(k.x + 1 * dpr, ky, k.w - 2 * dpr, kh, kr); ctx.fill();
+
+      // Concave top dish lighting
+      const dish = ctx.createLinearGradient(k.x, ky + 2 * dpr, k.x, ky + kh - 4 * dpr);
+      dish.addColorStop(0, 'rgba(255,255,255,0.09)');
+      dish.addColorStop(0.5, 'rgba(255,255,255,0.01)');
+      dish.addColorStop(1, 'rgba(0,0,0,0.22)');
+      ctx.fillStyle = dish;
+      ctx.beginPath(); ctx.roundRect(k.x + 4 * dpr, ky + 2.5 * dpr, k.w - 8 * dpr, kh - 6 * dpr, Math.max(4, kr - 3 * dpr)); ctx.fill();
+
+      // Typewriter metallic rim ring
+      if (prof === 3) {
+        ctx.strokeStyle = 'rgba(218,184,126,0.38)'; ctx.lineWidth = 1.4 * dpr;
+        ctx.beginPath(); ctx.roundRect(k.x + 1.5 * dpr, ky + 0.5 * dpr, k.w - 3 * dpr, kh - 1 * dpr, kr); ctx.stroke();
+      } else {
+        ctx.strokeStyle = k.glow > 0.15 ? `rgba(${P.led},0.48)` : 'rgba(255,255,255,0.07)'; ctx.lineWidth = 1 * dpr;
+        ctx.beginPath(); ctx.roundRect(k.x + 1 * dpr, ky, k.w - 2 * dpr, kh, kr); ctx.stroke();
+      }
+
+      // Crisp keycap legend
+      if (k.label !== 'Space') {
+        const fs = Math.max(9, Math.round(k.h * (k.label.length > 1 ? 0.21 : 0.27)));
+        ctx.font = `500 ${fs}px ${prof === 3 ? 'Georgia, serif' : "'JetBrains Mono', 'Inter', sans-serif"}`;
+        ctx.fillStyle = k.acc ? '#fff8f0' : P.txt;
+        ctx.globalAlpha = 0.72 + k.glow * 0.28;
+        ctx.fillText(k.label, k.x + k.w * 0.5, ky + kh * 0.48);
+        ctx.globalAlpha = 1;
+      }
+    }
+    // Subtle luminous acoustic pulse rings from pressed keys
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    for (let i = ripples.length - 1; i >= 0; i--) {
+      const rp = ripples[i]; rp.r += (rp.maxR - rp.r) * 0.16; rp.a *= 0.87;
+      if (rp.a < 0.02) { ripples.splice(i, 1); continue; }
+      ctx.strokeStyle = `rgba(${P.led},${rp.a * 0.35})`; ctx.lineWidth = 1.5 * dpr;
+      ctx.beginPath(); ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.restore();
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

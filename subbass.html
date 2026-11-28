@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="drift-bridge.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Subbass</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #050508; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; }
+  h1 { position: fixed; top: 20px; left: 24px; margin: 0; color: #f2ece4; font: 300 1.8rem/1 Georgia, serif; pointer-events: none; }
+  nav#n { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; }
+</style>
+<link rel="stylesheet" href="drift-bridge.css">
+</head>
+<body>
+<canvas id="c" aria-label="Interactive deep sub-bass acoustic chamber"></canvas>
+<h1>Subbass</h1>
+<nav id="n" aria-label="Bass Character"></nav>
+<script>
+(() => {
+  'use strict';
+  const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+  const TAU = Math.PI * 2;
+  const MODES = ['Sub 808', 'Reese', 'Pulse', 'Drop'];
+  let mode = 0;
+
+  const nav = document.getElementById('n');
+  const btns = MODES.map((nm, i) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = nm;
+    if (i === 0) b.className = 'on';
+    b.onclick = () => { mode = i; btns.forEach(x => x.classList.remove('on')); b.classList.add('on'); stopDrone(); };
+    nav.appendChild(b); return b;
+  });
+
+  // Clean, Deep, Warm Sub-Bass Engine (soft limiter + harmonic warmth, zero harsh clipping)
+  let AC = null, master = null, analyser = null, waveData = null;
+  let droneOsc1 = null, droneOsc2 = null, droneFilt = null, droneGain = null;
+
+  const wakeAudio = () => {
+    if (AC) { if (AC.state === 'suspended') AC.resume().catch(() => {}); return; }
+    const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
+    AC = new A();
+    const comp = AC.createDynamicsCompressor();
+    comp.threshold.value = -10; comp.knee.value = 18; comp.ratio.value = 8; comp.attack.value = 0.005; comp.release.value = 0.15;
+    master = AC.createGain(); master.gain.value = 0.85;
+    analyser = AC.createAnalyser(); analyser.fftSize = 256;
+    waveData = new Uint8Array(analyser.frequencyBinCount);
+    master.connect(comp); comp.connect(analyser); analyser.connect(AC.destination);
+  };
+
+  const stopDrone = () => {
+    if (droneGain && AC) {
+      const now = AC.currentTime;
+      try {
+        droneGain.gain.cancelScheduledValues(now);
+        droneGain.gain.setTargetAtTime(0.0001, now, 0.08);
+        const o1 = droneOsc1, o2 = droneOsc2;
+        setTimeout(() => { try { o1.stop(); o2.stop(); } catch (e) {} }, 350);
+      } catch (e) {}
+    }
+    droneOsc1 = droneOsc2 = droneFilt = droneGain = null;
+  };
+
+  const startDrone = (freq, cut) => {
+    if (!AC || AC.state !== 'running') return;
+    stopDrone();
+    const now = AC.currentTime;
+    droneOsc1 = AC.createOscillator(); droneOsc2 = AC.createOscillator();
+    droneOsc1.type = mode === 1 ? 'sawtooth' : 'sine';
+    droneOsc2.type = mode === 1 ? 'sawtooth' : 'triangle';
+    droneOsc1.frequency.setValueAtTime(freq, now);
+    droneOsc2.frequency.setValueAtTime(freq * (mode === 1 ? 1.007 : 2), now);
+    droneFilt = AC.createBiquadFilter(); droneFilt.type = 'lowpass';
+    droneFilt.frequency.setValueAtTime(cut, now); droneFilt.Q.value = mode === 1 ? 2.4 : 1.0;
+    droneGain = AC.createGain();
+    droneGain.gain.setValueAtTime(0.0001, now);
+    droneGain.gain.linearRampToValueAtTime(mode === 1 ? 0.36 : 0.44, now + 0.06);
+    const g2 = AC.createGain(); g2.gain.value = mode === 1 ? 0.85 : 0.16;
+    droneOsc1.connect(droneFilt); droneOsc2.connect(g2); g2.connect(droneFilt);
+    droneFilt.connect(droneGain); droneGain.connect(master);
+    droneOsc1.start(now); droneOsc2.start(now);
+  };
+
+  const trigger808 = (freq, isDrop) => {
+    if (!AC || AC.state !== 'running') return;
+    const now = AC.currentTime;
+    const o = AC.createOscillator(), o2 = AC.createOscillator(), g = AC.createGain(), g2 = AC.createGain();
+    o.type = 'sine'; o2.type = 'triangle';
+    const startF = isDrop ? Math.max(95, freq * 2.4) : freq * 2.6;
+    const endF = isDrop ? Math.max(28, freq * 0.58) : freq;
+    const dur = isDrop ? 1.85 : 1.15;
+    o.frequency.setValueAtTime(startF, now);
+    o.frequency.exponentialRampToValueAtTime(endF, now + (isDrop ? 0.65 : 0.055));
+    o2.frequency.setValueAtTime(startF * 2, now);
+    o2.frequency.exponentialRampToValueAtTime(endF * 2, now + (isDrop ? 0.65 : 0.055));
+
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.68, now + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    g2.gain.setValueAtTime(0.001, now);
+    g2.gain.linearRampToValueAtTime(0.11, now + 0.008);
+    g2.gain.exponentialRampToValueAtTime(0.0006, now + dur * 0.55);
+
+    o.connect(g); g.connect(master);
+    o2.connect(g2); g2.connect(master);
+    o.start(now); o2.start(now); o.stop(now + dur + 0.05); o2.stop(now + dur + 0.05);
+  };
+
+  let W = 0, H = 0, dpr = 1;
+  const rings = [], dust = [];
+  const resize = () => {
+    dpr = Math.min(2, devicePixelRatio || 1);
+    W = cv.width = Math.round(innerWidth * dpr);
+    H = cv.height = Math.round(innerHeight * dpr);
+    dust.length = 0;
+    for (let i = 0; i < 160; i++) {
+      const a = Math.random() * TAU, rr = Math.min(W, H) * (0.14 + Math.random() * 0.34);
+      dust.push({ a, rr, ph: Math.random() * TAU, r: (0.8 + Math.random() * 1.6) * dpr });
+    }
+  };
+  resize();
+  addEventListener('resize', resize);
+
+  let energy = 0, pulseT = 0;
+  const ptr = { down: false, x: 0.5, y: 0.5 };
+  const mapFreq = nx => 34 * Math.pow(2.45, nx); // 34 Hz to ~83 Hz luscious sub range
+  const mapCut = ny => 95 + (1 - ny) * 320;
+
+  const fire = (nx, ny) => {
+    const f = mapFreq(nx);
+    energy = Math.min(1.4, energy + 0.95);
+    rings.push({ x: nx * W, y: ny * H, r: 12 * dpr, maxR: Math.hypot(W, H) * 0.65, a: 0.9 });
+    if (navigator.vibrate) navigator.vibrate(14);
+    if (mode === 0) trigger808(f, false);
+    else if (mode === 3) trigger808(f, true);
+    else if (mode === 1) startDrone(f, mapCut(ny));
+    else if (mode === 2) trigger808(f, false);
+  };
+
+  const toNorm = e => {
+    const r = cv.getBoundingClientRect();
+    return [Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), Math.max(0, Math.min(1, (e.clientY - r.top) / r.height))];
+  };
+  cv.addEventListener('pointerdown', e => {
+    cv.setPointerCapture(e.pointerId);
+    const [nx, ny] = toNorm(e); ptr.x = nx; ptr.y = ny; ptr.down = true;
+    wakeAudio(); fire(nx, ny);
+  });
+  cv.addEventListener('pointermove', e => {
+    const [nx, ny] = toNorm(e); ptr.x = nx; ptr.y = ny;
+    if (ptr.down && droneOsc1 && AC && AC.state === 'running') {
+      const now = AC.currentTime, f = mapFreq(nx);
+      droneOsc1.frequency.setTargetAtTime(f, now, 0.05);
+      droneOsc2.frequency.setTargetAtTime(f * (mode === 1 ? 1.007 : 2), now, 0.05);
+      droneFilt.frequency.setTargetAtTime(mapCut(ny), now, 0.06);
+      energy = Math.max(energy, 0.65);
+    }
+  });
+  ['pointerup', 'pointercancel'].forEach(ev => cv.addEventListener(ev, () => {
+    ptr.down = false; stopDrone();
+  }));
+
+  let t = 0;
+  const frame = () => {
+    t += 0.016;
+    if (mode === 2 && ptr.down) {
+      if (++pulseT % 28 === 0) fire(ptr.x, ptr.y);
+    } else pulseT = 0;
+
+    // Live audio level from analyser
+    let rms = 0;
+    if (analyser && waveData) {
+      analyser.getByteTimeDomainData(waveData);
+      for (let i = 0; i < waveData.length; i++) {
+        const v = (waveData[i] - 128) / 128; rms += v * v;
+      }
+      rms = Math.sqrt(rms / waveData.length);
+    }
+    energy = Math.max(rms * 2.4, energy * 0.93);
+
+    const cx = W * 0.5, cy = H * 0.5, m = Math.min(W, H);
+    const shakeX = (Math.random() - 0.5) * energy * 5 * dpr, shakeY = (Math.random() - 0.5) * energy * 5 * dpr;
+
+    // Deep acoustic obsidian chamber
+    const bg = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.hypot(W, H) * 0.68);
+    bg.addColorStop(0, `rgb(${16 + Math.round(energy * 26)},${13 + Math.round(energy * 14)},${20 + Math.round(energy * 18)})`);
+    bg.addColorStop(0.6, '#08080e'); bg.addColorStop(1, '#030306');
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+    // Expanding standing pressure waves
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    for (let i = rings.length - 1; i >= 0; i--) {
+      const rg = rings[i]; rg.r += (rg.maxR - rg.r) * 0.065; rg.a *= 0.945;
+      if (rg.a < 0.02) { rings.splice(i, 1); continue; }
+      ctx.strokeStyle = `rgba(242,190,126,${rg.a * 0.45})`; ctx.lineWidth = (2 + rg.a * 6) * dpr;
+      ctx.beginPath(); ctx.arc(rg.x, rg.y, rg.r, 0, TAU); ctx.stroke();
+    }
+
+    // Sculpted Studio Subwoofer Cone & Surround
+    ctx.save(); ctx.translate(cx + shakeX, cy + shakeY);
+    const R = m * 0.25 * (1 + energy * 0.09);
+    // Warm pressure halo behind speaker cone
+    const halo = ctx.createRadialGradient(0, 0, R * 0.5, 0, 0, R * 1.9);
+    halo.addColorStop(0, `rgba(242,175,105,${0.08 + energy * 0.26})`); halo.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(0, 0, R * 1.9, 0, TAU); ctx.fill();
+    ctx.globalCompositeOperation = 'source-over';
+
+    // Rubber surround ring
+    const surG = ctx.createRadialGradient(0, 0, R * 0.8, 0, 0, R * 1.12);
+    surG.addColorStop(0, '#0a0b10'); surG.addColorStop(0.5, '#222634'); surG.addColorStop(1, '#07080c');
+    ctx.fillStyle = surG; ctx.beginPath(); ctx.arc(0, 0, R * 1.12, 0, TAU); ctx.fill();
+    // Matte carbon cone
+    const coneG = ctx.createRadialGradient(-R * 0.2, -R * 0.2, 0, 0, 0, R * 0.92);
+    coneG.addColorStop(0, '#2a2e3d'); coneG.addColorStop(0.55, '#131620'); coneG.addColorStop(1, '#090a10');
+    ctx.fillStyle = coneG; ctx.beginPath(); ctx.arc(0, 0, R * 0.92, 0, TAU); ctx.fill();
+    // Brushed titanium dust cap
+    const capR = R * 0.36 * (1 + energy * 0.06);
+    const capG = ctx.createRadialGradient(-capR * 0.35, -capR * 0.35, 0, 0, 0, capR);
+    capG.addColorStop(0, '#5a6074'); capG.addColorStop(0.5, '#1f2330'); capG.addColorStop(1, '#0d0f16');
+    ctx.fillStyle = capG; ctx.beginPath(); ctx.arc(0, 0, capR, 0, TAU); ctx.fill();
+    ctx.strokeStyle = `rgba(245,198,136,${0.25 + energy * 0.65})`; ctx.lineWidth = 1.6 * dpr; ctx.stroke();
+
+    // Live circular waveform ring around the cone
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.strokeStyle = `rgba(248,205,146,${0.22 + energy * 0.6})`; ctx.lineWidth = 1.5 * dpr;
+    ctx.beginPath();
+    const nPts = 96;
+    for (let i = 0; i <= nPts; i++) {
+      const a = (i / nPts) * TAU;
+      const wv = waveData ? ((waveData[i % waveData.length] - 128) / 128) * m * 0.09 : 0;
+      const rr = R * 1.24 + wv;
+      const px = Math.cos(a) * rr, py = Math.sin(a) * rr;
+      if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py);
+    }
+    ctx.closePath(); ctx.stroke();
+
+    // Vibrating cymatic metallic dust motes
+    for (let i = 0; i < dust.length; i++) {
+      const d = dust[i];
+      const kickR = d.rr + Math.sin(t * 14 + d.ph) * energy * 18 * dpr;
+      const x = Math.cos(d.a + t * 0.06) * kickR, y = Math.sin(d.a + t * 0.06) * kickR;
+      ctx.fillStyle = `rgba(255,222,175,${0.14 + energy * 0.55})`;
+      ctx.beginPath(); ctx.arc(x, y, d.r * (1 + energy * 0.5), 0, TAU); ctx.fill();
+    }
+    ctx.restore();
+    ctx.restore();
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

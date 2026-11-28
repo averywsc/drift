@@ -181,27 +181,26 @@
           if (d < mn) { const f = (mn - d) * 0.05; const nx = dx / d * f, ny = dy / d * f; b.vx -= nx; b.vy -= ny; o.vx += nx; o.vy += ny; }
         }
       }
-      const wob = 1 + (0.03 + b.jiggle * 0.14) * Math.sin(t * (3.2 + b.jiggle * 12) + b.ph);
+      const wob = 1 + (0.025 + b.jiggle * 0.12) * Math.sin(t * (2.6 + b.jiggle * 11) + b.ph);
       const rx = b.r * wob, ry = b.r / wob;
-      const h1 = (b.hue + t * 22) % 360, h2 = (h1 + 95) % 360, h3 = (h1 + 205) % 360;
-      // Thin-film iridescent body
-      const g = ctx.createRadialGradient(b.x - rx * 0.3, b.y - ry * 0.3, rx * 0.08, b.x, b.y, rx);
-      g.addColorStop(0, `hsla(${h1},100%,94%,0.22)`);
-      g.addColorStop(0.55, `hsla(${h1},88%,58%,0.09)`);
-      g.addColorStop(0.84, `hsla(${h2},96%,70%,0.36)`);
-      g.addColorStop(0.95, `hsla(${h3},100%,76%,0.65)`);
-      g.addColorStop(1, `hsla(${h3},100%,85%,0.04)`);
+      // Restrained studio pearl / champagne / ice-glass palette (no garish neon rainbow)
+      const h1 = 205 + Math.sin(b.ph + t * 0.35) * 38, h2 = 34 + Math.cos(b.ph + t * 0.25) * 20;
+      ctx.save();
+      ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = 16 * dpr; ctx.shadowOffsetY = 8 * dpr;
+      const g = ctx.createRadialGradient(b.x - rx * 0.32, b.y - ry * 0.32, rx * 0.06, b.x, b.y, rx);
+      g.addColorStop(0, 'rgba(255,255,255,0.28)');
+      g.addColorStop(0.55, `hsla(${h1},38%,58%,0.08)`);
+      g.addColorStop(0.86, `hsla(${h1},55%,72%,0.28)`);
+      g.addColorStop(0.96, `hsla(${h2},70%,82%,0.52)`);
+      g.addColorStop(1, 'rgba(255,255,255,0.02)');
       ctx.fillStyle = g;
       ctx.beginPath(); ctx.ellipse(b.x, b.y, rx, ry, 0, 0, TAU); ctx.fill();
-      ctx.strokeStyle = `hsla(${h2},100%,84%,0.48)`; ctx.lineWidth = 1.2 * dpr; ctx.stroke();
-      // Opposite internal caustic crescent
-      ctx.strokeStyle = `hsla(${h3},100%,82%,0.42)`; ctx.lineWidth = 2.2 * dpr;
-      ctx.beginPath(); ctx.arc(b.x, b.y, rx * 0.76, 0.35, 1.35); ctx.stroke();
-      // Crisp glossy top-left specular highlight + secondary dot
-      ctx.fillStyle = 'rgba(255,255,255,0.78)';
-      ctx.beginPath(); ctx.ellipse(b.x - rx * 0.34, b.y - ry * 0.34, rx * 0.24, ry * 0.12, -0.68, 0, TAU); ctx.fill();
-      ctx.fillStyle = 'rgba(255,255,255,0.45)';
-      ctx.beginPath(); ctx.arc(b.x - rx * 0.14, b.y - ry * 0.52, rx * 0.055, 0, TAU); ctx.fill();
+      ctx.restore();
+      ctx.strokeStyle = 'rgba(235,244,255,0.26)'; ctx.lineWidth = 1 * dpr; ctx.stroke();
+      ctx.strokeStyle = `hsla(${h2},75%,84%,0.32)`; ctx.lineWidth = 1.8 * dpr;
+      ctx.beginPath(); ctx.arc(b.x, b.y, rx * 0.78, 0.4, 1.3); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,0.72)';
+      ctx.beginPath(); ctx.ellipse(b.x - rx * 0.34, b.y - ry * 0.34, rx * 0.22, ry * 0.1, -0.68, 0, TAU); ctx.fill();
     }
 
     // Pop mist clouds & sparkling shockwaves

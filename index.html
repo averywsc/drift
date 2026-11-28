@@ -34,9 +34,10 @@ canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; c
 @keyframes breathe { from { opacity: 0.8; } to { opacity: 1; } }
 
 /* ---------- title ---------- */
-.title { position: fixed; top: calc(18px + env(safe-area-inset-top, 0px)); left: max(22px, env(safe-area-inset-left, 0px)); z-index: 12; pointer-events: none; font: italic 600 1.9rem/1.05 var(--head); text-shadow: 0 2px 24px rgba(0, 0, 0, 0.72); animation: rise 1.2s var(--ease) 0.1s backwards; transition: opacity 0.45s var(--ease), transform 0.55s var(--ease), color 0.4s; max-width: calc(100vw - 44px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.title.swap { opacity: 0; transform: translateY(6px); }
-body.hide .title { opacity: 0; }
+.title { position: fixed; top: calc(18px + env(safe-area-inset-top, 0px)); left: max(22px, env(safe-area-inset-left, 0px)); z-index: 12; pointer-events: none; font: italic 600 1.9rem/1.05 var(--head); text-shadow: 0 2px 24px rgba(0, 0, 0, 0.72); opacity: 0; transform: translateY(-4px); transition: opacity 0.6s var(--ease), transform 0.6s var(--ease), color 0.4s; max-width: calc(100vw - 44px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.ui-title .title, body.tuneopen .title { opacity: 1; transform: translateY(0); }
+.title.swap { opacity: 0 !important; transform: translateY(6px); }
+body.hide .title { opacity: 0 !important; }
 @keyframes rise { from { opacity: 0; transform: translateY(12px); filter: blur(8px); } }
 
 @media (max-width: 600px) { .tune { grid-template-columns: minmax(0, 1fr); } .title { top: calc(14px + env(safe-area-inset-top, 0px)); left: max(16px, env(safe-area-inset-left, 0px)); max-width: 56vw; font-size: clamp(1.15rem, 5vw, 1.55rem) !important; } }
@@ -76,7 +77,9 @@ body.fx .tune.lo,body.fx #modes,body.fx .lab,body.fx #clearb{display:none}
 #md img{max-width:100%;max-height:78vh;border-radius:10px}
 #md a{padding:10px 22px;border-radius:99px;background:#fff;color:#0b1020;font-weight:600;text-decoration:none}
 /* ---------- dock ---------- */
-.dock { position: fixed; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); z-index: 20; transform: translateX(-50%); display: flex; align-items: center; gap: 6px; padding: 5px; max-width: calc(100vw - 16px); border-radius: 999px; background: var(--dockbg, rgba(12, 15, 26, 0.58)); color: var(--tt, var(--text)); -webkit-backdrop-filter: blur(22px) saturate(1.5); backdrop-filter: blur(22px) saturate(1.5); box-shadow: inset 0 0 0 1px rgba(127, 127, 127, 0.2), 0 14px 40px -14px rgba(0, 0, 0, 0.6); opacity: 0.36; transition: opacity 0.6s, transform 0.7s var(--ease); animation: rise 1.4s var(--ease) 0.4s backwards; }
+.dock { position: fixed; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); z-index: 20; transform: translate(-50%, 10px); display: flex; align-items: center; gap: 6px; padding: 5px; max-width: calc(100vw - 16px); border-radius: 999px; background: var(--dockbg, rgba(12, 15, 26, 0.58)); color: var(--tt, var(--text)); -webkit-backdrop-filter: blur(22px) saturate(1.5); backdrop-filter: blur(22px) saturate(1.5); box-shadow: inset 0 0 0 1px rgba(127, 127, 127, 0.2), 0 14px 40px -14px rgba(0, 0, 0, 0.6); opacity: 0; pointer-events: none; transition: opacity 0.55s var(--ease), transform 0.65s var(--ease); }
+body.ui-dock .dock, body.tuneopen .dock, .dock:focus-within { opacity: 1 !important; transform: translate(-50%, 0); pointer-events: auto; }
+body.hide .dock { opacity: 0 !important; transform: translate(-50%, 170%); pointer-events: none; }
 .allb { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 13px; border: 0; border-radius: 999px; background: rgba(255, 255, 255, 0.14); color: inherit; font: 500 0.8rem/1 var(--ui); opacity: 0.9; transition: background 0.3s, opacity 0.3s, transform 0.4s var(--ease); }
 .allb:hover { background: rgba(255, 255, 255, 0.24); opacity: 1; transform: translateY(-1px); }
 .allb svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -132,7 +135,7 @@ body.tuneopen .sheet { opacity: 1; transform: translate(-50%, 0) scale(1); point
 .sheet input[type=range]::-moz-range-thumb { width: 16px; height: 16px; border: 0; border-radius: 50%; background: var(--tt, #fff); box-shadow: 0 0 0 4px rgba(127, 127, 127, 0.2), 0 2px 8px rgba(0, 0, 0, 0.4); }
 .sheet input[type=range]:active::-webkit-slider-thumb { box-shadow: 0 0 0 9px rgba(127, 127, 127, 0.25), 0 2px 8px rgba(0, 0, 0, 0.4); }
 @media (max-width: 600px) {
-  .dock { flex-wrap: nowrap; gap: 3px; padding: 4px 5px; max-width: calc(100vw - 14px); bottom: calc(10px + env(safe-area-inset-bottom, 0px)); opacity: 0.72; }
+  .dock { flex-wrap: nowrap; gap: 3px; padding: 4px 5px; max-width: calc(100vw - 14px); bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
   #prevb, #nextb { display: none; }
   .allb { height: 34px; padding: 0 10px; font-size: 0.76rem; gap: 5px; flex: none; }
   .seg { max-width: min(210px, 44vw); }
@@ -1322,7 +1325,59 @@ body.tuneopen .sheet { opacity: 1; transform: translate(-50%, 0) scale(1); point
   });
 
   const titleEl = $('mainTitle');
-  let titleSwapT = 0;
+  let titleSwapT = 0, titleFlashT = 0, dockDwellT = 0, dockHideT = 0, titleDwellT = 0, titleHideT = 0;
+  let inDockZone = false, inTitleZone = false, uiDockOn = false, uiTitleOn = false;
+  const setDockUI = on => {
+    uiDockOn = !!on;
+    document.body.classList.toggle('ui-dock', uiDockOn);
+    postWorld({ type: 'drift:ui', dock: uiDockOn });
+  };
+  const setTitleUI = on => {
+    uiTitleOn = !!on;
+    document.body.classList.toggle('ui-title', uiTitleOn);
+  };
+  const flashTitle = ms => {
+    setTitleUI(true);
+    clearTimeout(titleFlashT);
+    titleFlashT = setTimeout(() => { if (!inTitleZone) setTitleUI(false); }, ms || 2200);
+  };
+  const handleHoverZone = (cx, cy, isTouch) => {
+    const Ww = innerWidth, Hh = innerHeight;
+    const nearDock = cy >= Hh - 135;
+    const nearTitle = cx <= 340 && cy <= 105;
+    if (isTouch) {
+      if (nearDock) { setDockUI(true); clearTimeout(dockHideT); dockHideT = setTimeout(() => { if (!document.body.classList.contains('tuneopen')) setDockUI(false); }, 4500); }
+      if (nearTitle) flashTitle(3200);
+      return;
+    }
+    if (nearDock) {
+      clearTimeout(dockHideT);
+      if (!inDockZone) {
+        inDockZone = true;
+        if (!uiDockOn) { clearTimeout(dockDwellT); dockDwellT = setTimeout(() => { if (inDockZone && !ptr.down) setDockUI(true); }, 900); }
+      }
+    } else if (inDockZone) {
+      inDockZone = false;
+      clearTimeout(dockDwellT);
+      clearTimeout(dockHideT);
+      dockHideT = setTimeout(() => { if (!inDockZone && !document.body.classList.contains('tuneopen')) setDockUI(false); }, 1100);
+    }
+    if (nearTitle) {
+      clearTimeout(titleHideT);
+      if (!inTitleZone) {
+        inTitleZone = true;
+        if (!uiTitleOn) { clearTimeout(titleDwellT); titleDwellT = setTimeout(() => { if (inTitleZone && !ptr.down) setTitleUI(true); }, 900); }
+      }
+    } else if (inTitleZone) {
+      inTitleZone = false;
+      clearTimeout(titleDwellT);
+      clearTimeout(titleHideT);
+      titleHideT = setTimeout(() => { if (!inTitleZone) setTitleUI(false); }, 900);
+    }
+  };
+  addEventListener('pointermove', e => handleHoverZone(e.clientX, e.clientY, e.pointerType === 'touch'), { passive: true });
+  addEventListener('pointerdown', e => { if (e.pointerType === 'touch') handleHoverZone(e.clientX, e.clientY, true); }, { passive: true });
+  document.addEventListener('pointerleave', () => { inDockZone = inTitleZone = false; clearTimeout(dockDwellT); clearTimeout(titleDwellT); if (!document.body.classList.contains('tuneopen')) setDockUI(false); setTitleUI(false); });
   const applyTitleFont = (el, k, scale) => {
     const tf = TITLE_FONTS[k] || FONT_POOL[0];
     el.style.fontFamily = tf.f;
@@ -1341,6 +1396,7 @@ body.tuneopen .sheet { opacity: 1; transform: translate(-50%, 0) scale(1); point
       titleEl.textContent = nm;
       applyTitleFont(titleEl, k, 1);
       titleEl.classList.remove('swap');
+      flashTitle(2200);
     }, 120);
   };
 
@@ -1950,8 +2006,11 @@ body.tuneopen .sheet { opacity: 1; transform: translate(-50%, 0) scale(1); point
     if (d.type === 'drift:ready') {
       postWorld({ type: 'drift:sound', on: S.sound });
       postWorld({ type: 'drift:hide', hidden: document.body.classList.contains('hide') });
+      postWorld({ type: 'drift:ui', dock: uiDockOn });
     } else if (d.type === 'drift:poke') {
       poke();
+    } else if (d.type === 'drift:ptr') {
+      handleHoverZone(d.x, d.y, !!d.touch);
     } else if (d.type === 'drift:drag') {
       document.body.classList.toggle('drag', !!d.down);
     } else if (d.type === 'drift:key') {

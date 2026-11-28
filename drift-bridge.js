@@ -118,6 +118,8 @@
       masterVol = typeof d.vol === 'number' ? d.vol : 0.6;
     } else if (d.type === 'drift:hide') {
       document.documentElement.classList.toggle('drift-hide', !!d.hidden);
+    } else if (d.type === 'drift:ui') {
+      document.documentElement.classList.toggle('drift-dock-on', !!d.dock);
     } else if (d.type === 'drift:sub') {
       selectSubMode(d.sub, d.sim);
     } else if (d.type === 'drift:capture') {
@@ -133,8 +135,33 @@
     }
   });
 
-  /* ---- 4. Pointer idle/drag sync with Drift dock ---- */
-  let idleTimer = 0;
+  /* ---- 4. Pointer idle/drag & hover-dwell sync with Drift dock ---- */
+  let idleTimer = 0, topDwellT = 0, topHideT = 0, inTopZone = false, topOn = false, ptrDown = false;
+  const setTopUI = (on) => {
+    topOn = !!on;
+    document.documentElement.classList.toggle('drift-top-on', topOn);
+  };
+  const handlePtr = (e, isTap) => {
+    const x = e.clientX, y = e.clientY, isTouch = e.pointerType === 'touch';
+    send({ type: 'drift:ptr', x, y, touch: isTouch || !!isTap });
+    const nearTopRight = x >= window.innerWidth - 360 && y <= 95;
+    if (isTouch) {
+      if (nearTopRight) { setTopUI(true); clearTimeout(topHideT); topHideT = setTimeout(() => setTopUI(false), 4500); }
+      return;
+    }
+    if (nearTopRight) {
+      clearTimeout(topHideT);
+      if (!inTopZone) {
+        inTopZone = true;
+        if (!topOn) { clearTimeout(topDwellT); topDwellT = setTimeout(() => { if (inTopZone && !ptrDown) setTopUI(true); }, 900); }
+      }
+    } else if (inTopZone) {
+      inTopZone = false;
+      clearTimeout(topDwellT);
+      clearTimeout(topHideT);
+      topHideT = setTimeout(() => { if (!inTopZone) setTopUI(false); }, 1100);
+    }
+  };
   const poke = () => {
     document.documentElement.classList.remove('drift-idle');
     clearTimeout(idleTimer);
@@ -143,9 +170,11 @@
     }, 5000);
     send({ type: 'drift:poke' });
   };
-  window.addEventListener('pointermove', poke, { passive: true });
+  window.addEventListener('pointermove', (e) => { poke(); handlePtr(e, false); }, { passive: true });
   window.addEventListener('pointerdown', (e) => {
+    ptrDown = true;
     poke();
+    if (e.pointerType === 'touch') handlePtr(e, true);
     if (e.target && e.target.tagName === 'CANVAS') {
       document.documentElement.classList.add('drift-drag');
       send({ type: 'drift:drag', down: true });
@@ -153,6 +182,7 @@
   }, { passive: true });
   ['pointerup', 'pointercancel'].forEach(ev => {
     window.addEventListener(ev, () => {
+      ptrDown = false;
       document.documentElement.classList.remove('drift-drag');
       send({ type: 'drift:drag', down: false });
     }, { passive: true });

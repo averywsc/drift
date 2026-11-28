@@ -87,7 +87,7 @@
     });
   };
 
-  let W = 0, H = 0, dpr = 1;
+  let W = 0, H = 0, dpr = 1, fieldSp = 30;
   const tiles = [], sparks = [];
   const resize = () => {
     dpr = Math.min(2, devicePixelRatio || 1);
@@ -95,60 +95,77 @@
     H = cv.height = Math.round(innerHeight * dpr);
     rebuild();
   };
-  const addTile = (x, y, ang, hue) => {
-    tiles.push({ x, y, ang, fall: 0, falling: false, v: 0, glow: 0, hue });
+  const addTile = (x, y, ang, hue, start) => {
+    const t = { x, y, ang, fall: 0, falling: false, v: 0, glow: 0, hue, start: !!start, next: [] };
+    tiles.push(t);
+    return t;
   };
+  const link = (a, b) => { if (a && b && a !== b && !a.next.includes(b)) a.next.push(b); };
   const rebuild = () => {
     tiles.length = 0; sparks.length = 0;
     const cx = W * 0.5, cy = H * 0.5, m = Math.min(W, H);
     if (mode === 0) {
-      // Golden Archimedes spiral
+      // Golden Archimedes spiral — 100% linked from glowing outer starter into the core
       let a = 0.4, rr = m * 0.06;
-      for (let i = 0; i < 130 && rr < m * 0.45; i++) {
-        addTile(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr, a + Math.PI * 0.5, 34 + (i / 130) * 18);
-        const step = Math.max(16 * dpr, m * 0.028);
+      const pts = [];
+      for (let i = 0; i < 125 && rr < m * 0.44; i++) {
+        pts.push([cx + Math.cos(a) * rr, cy + Math.sin(a) * rr, a - Math.PI * 0.5, 34 + (i / 125) * 20]);
+        const step = Math.max(16 * dpr, m * 0.027);
         a += step / Math.max(rr, 20 * dpr);
         rr += step * 0.068;
       }
+      pts.reverse();
+      let prev = null;
+      pts.forEach(([x, y, ang, hue], idx) => {
+        const cur = addTile(x, y, ang, hue, idx === 0);
+        if (prev) link(prev, cur);
+        prev = cur;
+      });
     } else if (mode === 1) {
-      // Twin weaving sine waves
+      // Twin weaving sine waves splitting from one glowing starter tile on the left
+      const root = addTile(W * 0.08, cy, 0, 40, true);
       for (let wv = 0; wv < 2; wv++) {
-        const count = 46;
-        for (let i = 0; i < count; i++) {
-          const f = i / (count - 1);
-          const x = W * (0.1 + 0.8 * f);
-          const ph = f * Math.PI * 3 + wv * Math.PI;
-          const y = cy + Math.sin(ph) * H * 0.22;
-          const dy = Math.cos(ph) * H * 0.22 * (Math.PI * 3 / (W * 0.8));
-          addTile(x, y, Math.atan2(dy, 1), wv === 0 ? 36 : 205);
+        let prev = root;
+        const count = 44;
+        for (let i = 1; i <= count; i++) {
+          const f = i / count;
+          const x = W * (0.1 + 0.82 * f);
+          const ph = f * Math.PI * 3 + (wv === 0 ? 0 : Math.PI);
+          const env = Math.min(1, f * 5);
+          const y = cy + Math.sin(ph) * H * 0.22 * env;
+          const dy = Math.cos(ph) * H * 0.22 * env * (Math.PI * 3 / (W * 0.82));
+          const cur = addTile(x, y, Math.atan2(dy, 1), wv === 0 ? 36 : 205, false);
+          link(prev, cur);
+          prev = cur;
         }
       }
     } else if (mode === 2) {
-      // Radial domino field
-      const sp = Math.max(26 * dpr, m * 0.044);
-      const cols = Math.min(18, Math.floor((W - 80 * dpr) / sp));
-      const rows = Math.min(12, Math.floor((H - 120 * dpr) / sp));
-      const ox = (W - (cols - 1) * sp) * 0.5, oy = (H - (rows - 1) * sp) * 0.5;
+      // Full-screen radial domino field — 1 click at glowing center ripples through EVERY tile
+      fieldSp = Math.max(26 * dpr, m * 0.044);
+      const cols = Math.min(17, Math.floor((W - 80 * dpr) / fieldSp)) | 1;
+      const rows = Math.min(11, Math.floor((H - 120 * dpr) / fieldSp)) | 1;
+      const ox = (W - (cols - 1) * fieldSp) * 0.5, oy = (H - (rows - 1) * fieldSp) * 0.5;
+      const midR = (rows - 1) >> 1, midC = (cols - 1) >> 1;
       for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-        const x = ox + c * sp, y = oy + r * sp;
-        addTile(x, y, Math.atan2(y - cy, x - cx), 32 + ((r + c) / (rows + cols)) * 22);
+        const x = ox + c * fieldSp, y = oy + r * fieldSp;
+        addTile(x, y, Math.atan2(y - cy, x - cx), 32 + ((r + c) / (rows + cols)) * 22, r === midR && c === midC);
       }
     }
   };
   resize();
   addEventListener('resize', resize);
 
-  const ptr = { down: false, lx: -999, ly: -999 };
+  const ptr = { down: false, lx: -999, ly: -999, lastTile: null };
   const getPos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * dpr, (e.clientY - r.top) * dpr]; };
 
   const toppleNear = (x, y) => {
-    let best = null, bd = 42 * dpr;
+    let best = null, bd = 48 * dpr;
     for (let i = 0; i < tiles.length; i++) {
       const t = tiles[i], d = Math.hypot(t.x - x, t.y - y);
       if (d < bd && !t.falling && t.fall < 0.05) { bd = d; best = t; }
     }
     if (best) {
-      best.falling = true; best.v = 0.08; best.glow = 1;
+      best.falling = true; best.v = 0.09; best.glow = 1;
       playClack((best.x / W) * 2 - 1, 1);
       if (navigator.vibrate) navigator.vibrate(4);
       return true;
@@ -158,61 +175,96 @@
 
   cv.addEventListener('pointerdown', e => {
     cv.setPointerCapture(e.pointerId);
-    const [x, y] = getPos(e); ptr.down = true; ptr.lx = x; ptr.ly = y;
+    const [x, y] = getPos(e); ptr.down = true; ptr.lx = x; ptr.ly = y; ptr.lastTile = null;
     wakeAudio();
-    if (!toppleNear(x, y) && mode === 3) {
-      addTile(x, y, 0, 36);
+    if (mode === 3) {
+      // Tap an existing tile to topple the whole drawn track; otherwise start drawing a new track
+      if (toppleNear(x, y)) { ptr.down = false; return; }
+      const t = addTile(x, y, 0, 36, tiles.length === 0);
+      // Link to any nearby existing tile so intersecting strokes topple together
+      tiles.forEach(o => { if (o !== t && Math.hypot(o.x - x, o.y - y) < 38 * dpr) { link(o, t); link(t, o); } });
+      ptr.lastTile = t;
       playClack((x / W) * 2 - 1, 1.25);
+    } else {
+      toppleNear(x, y);
     }
   });
   cv.addEventListener('pointermove', e => {
     if (!ptr.down || mode !== 3) return;
     const [x, y] = getPos(e);
-    const d = Math.hypot(x - ptr.lx, y - ptr.ly);
-    if (d > 22 * dpr && tiles.length < 240) {
-      addTile(x, y, Math.atan2(y - ptr.ly, x - ptr.lx), 34 + (tiles.length % 20));
-      playClack((x / W) * 2 - 1, 1.3);
-      ptr.lx = x; ptr.ly = y;
+    const step = 20 * dpr;
+    let dx = x - ptr.lx, dy = y - ptr.ly, dist = Math.hypot(dx, dy);
+    while (dist >= step && tiles.length < 280) {
+      const ang = Math.atan2(dy, dx);
+      const nx = ptr.lx + Math.cos(ang) * step, ny = ptr.ly + Math.sin(ang) * step;
+      const cur = addTile(nx, ny, ang, 34 + (tiles.length % 20), false);
+      if (ptr.lastTile) {
+        if (ptr.lastTile.ang === 0 && ptr.lastTile.next.length === 0) ptr.lastTile.ang = ang;
+        link(ptr.lastTile, cur); link(cur, ptr.lastTile);
+      }
+      // Also link to any crossed existing tile
+      tiles.forEach(o => { if (o !== cur && o !== ptr.lastTile && Math.hypot(o.x - nx, o.y - ny) < 30 * dpr) { link(o, cur); link(cur, o); } });
+      ptr.lastTile = cur;
+      ptr.lx = nx; ptr.ly = ny;
+      dx = x - ptr.lx; dy = y - ptr.ly; dist = Math.hypot(dx, dy);
+      playClack((nx / W) * 2 - 1, 1.3);
     }
   });
-  ['pointerup', 'pointercancel'].forEach(ev => cv.addEventListener(ev, () => { ptr.down = false; }));
+  ['pointerup', 'pointercancel'].forEach(ev => cv.addEventListener(ev, () => { ptr.down = false; ptr.lastTile = null; }));
 
-  let autoStand = 0;
+  let autoStand = 0, pulseClock = 0;
   const frame = () => {
+    pulseClock += 0.04;
     // Velvet obsidian studio table
     const bg = ctx.createRadialGradient(W * 0.5, H * 0.45, 0, W * 0.5, H * 0.5, Math.hypot(W, H) * 0.7);
     bg.addColorStop(0, '#151720'); bg.addColorStop(0.6, '#0b0c12'); bg.addColorStop(1, '#050609');
     ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
 
     let activeCount = 0, fallenCount = 0;
-    const reach = (mode === 2 ? 36 : 30) * dpr;
+    const reach = mode === 2 ? fieldSp * 1.48 : 30 * dpr;
 
     for (let i = 0; i < tiles.length; i++) {
       const t = tiles[i];
       t.glow *= 0.92;
       if (t.falling) {
         activeCount++;
-        t.v = Math.min(0.16, t.v + 0.014);
+        t.v = Math.min(0.16, t.v + 0.015);
         const prevFall = t.fall;
         t.fall = Math.min(1, t.fall + t.v);
-        // Trigger neighbors cleanly right as tile strikes
-        if (prevFall < 0.42 && t.fall >= 0.42) {
-          for (let j = 0; j < tiles.length; j++) {
-            const o = tiles[j];
-            if (i !== j && !o.falling && o.fall === 0) {
-              const dx = o.x - t.x, dy = o.y - t.y, d = Math.hypot(dx, dy);
-              if (d < reach) {
-                if (mode === 2) o.ang = Math.atan2(dy, dx);
-                o.falling = true; o.v = 0.085; o.glow = 1;
-                playClack((o.x / W) * 2 - 1, 0.88 + ((j % 16) / 16) * 0.28);
-                sparks.push({ x: o.x, y: o.y, r: 3 * dpr, maxR: 22 * dpr, a: 0.7, hue: o.hue });
-              }
+        // Trigger linked next tiles (100% reliable 1-click cascades) + field proximity
+        if (prevFall < 0.4 && t.fall >= 0.4) {
+          const trigger = (o, idx) => {
+            if (!o || o.falling || o.fall > 0) return;
+            if (mode === 2) o.ang = Math.atan2(o.y - t.y, o.x - t.x);
+            o.falling = true; o.v = 0.09; o.glow = 1;
+            playClack((o.x / W) * 2 - 1, 0.88 + ((idx % 16) / 16) * 0.28);
+            sparks.push({ x: o.x, y: o.y, r: 3 * dpr, maxR: 22 * dpr, a: 0.7, hue: o.hue });
+          };
+          if (t.next.length) {
+            t.next.forEach((o, k) => trigger(o, i + k));
+          } else if (mode === 2) {
+            for (let j = 0; j < tiles.length; j++) {
+              const o = tiles[j];
+              if (i !== j && !o.falling && o.fall === 0 && Math.hypot(o.x - t.x, o.y - t.y) <= reach) trigger(o, j);
             }
           }
         }
         if (t.fall >= 1) t.falling = false;
       }
       if (t.fall >= 1) fallenCount++;
+
+      // Obvious pulsing golden beacon ring on the starting domino while standing
+      if (t.start && !t.falling && t.fall === 0) {
+        const pr = (16 + Math.sin(pulseClock) * 5) * dpr;
+        ctx.save(); ctx.globalCompositeOperation = 'lighter';
+        ctx.strokeStyle = `rgba(248,205,134,${0.45 + 0.35 * Math.sin(pulseClock)})`;
+        ctx.lineWidth = 2 * dpr;
+        ctx.beginPath(); ctx.arc(t.x, t.y, pr, 0, TAU); ctx.stroke();
+        const sg = ctx.createRadialGradient(t.x, t.y, 0, t.x, t.y, pr * 1.4);
+        sg.addColorStop(0, 'rgba(248,205,134,0.28)'); sg.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(t.x, t.y, pr * 1.4, 0, TAU); ctx.fill();
+        ctx.restore();
+      }
 
       // Sculpted 3D foreshortened domino tile
       ctx.save();
@@ -222,15 +274,13 @@
       const len = thick + Math.sin(t.fall * Math.PI * 0.5) * slab;
       const shift = t.fall * slab * 0.42;
 
-      // Soft contact shadow
       ctx.fillStyle = 'rgba(0,0,0,0.48)';
       ctx.beginPath(); ctx.roundRect(-thick * 0.5 + shift + 3 * dpr, -wid * 0.5 + 4 * dpr, len, wid, 3 * dpr); ctx.fill();
 
-      // Ivory / champagne gold domino body
       const dg = ctx.createLinearGradient(-thick * 0.5 + shift, 0, -thick * 0.5 + shift + len, 0);
-      if (t.fall > 0.08) {
-        dg.addColorStop(0, `hsla(${t.hue},72%,84%,0.96)`);
-        dg.addColorStop(0.55, `hsla(${t.hue},65%,64%,0.95)`);
+      if (t.fall > 0.08 || t.start) {
+        dg.addColorStop(0, `hsla(${t.hue},78%,85%,0.98)`);
+        dg.addColorStop(0.55, `hsla(${t.hue},68%,64%,0.96)`);
         dg.addColorStop(1, `hsla(${t.hue},58%,42%,0.95)`);
       } else {
         dg.addColorStop(0, '#f7f3eb');
@@ -239,8 +289,7 @@
       ctx.fillStyle = dg;
       ctx.beginPath(); ctx.roundRect(-thick * 0.5 + shift, -wid * 0.5, len, wid, 2.8 * dpr); ctx.fill();
 
-      // Subtle top edge highlight & inlaid brass divider pip
-      ctx.strokeStyle = t.glow > 0.1 ? `hsla(${t.hue},100%,88%,0.9)` : 'rgba(255,255,255,0.32)';
+      ctx.strokeStyle = t.glow > 0.1 || t.start ? `hsla(${t.hue},100%,88%,0.95)` : 'rgba(255,255,255,0.32)';
       ctx.lineWidth = 0.9 * dpr; ctx.stroke();
       if (t.fall > 0.35) {
         ctx.fillStyle = 'rgba(30,24,18,0.45)';

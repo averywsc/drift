@@ -34,10 +34,10 @@ canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; c
 @keyframes breathe { from { opacity: 0.8; } to { opacity: 1; } }
 
 /* ---------- title ---------- */
-.title { position: fixed; top: calc(18px + env(safe-area-inset-top, 0px)); left: max(22px, env(safe-area-inset-left, 0px)); z-index: 12; pointer-events: none; font: italic 600 1.9rem/1.05 var(--head); text-shadow: 0 2px 24px rgba(0, 0, 0, 0.72); opacity: 0; transform: translateY(-4px); transition: opacity 0.6s var(--ease), transform 0.6s var(--ease), color 0.4s; max-width: calc(100vw - 44px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.title { position: fixed; top: calc(18px + env(safe-area-inset-top, 0px)); left: max(22px, env(safe-area-inset-left, 0px)); z-index: 12; pointer-events: none; font: italic 600 1.9rem/1.05 var(--head); text-shadow: 0 2px 24px rgba(0, 0, 0, 0.72); opacity: 0; transform: translateY(-34px); transition: opacity 0.6s var(--ease), transform 0.7s var(--ease), color 0.4s; max-width: calc(100vw - 44px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 body.ui-dock .title, body.ui-title .title, body.ui-lock .title, body.tuneopen .title { opacity: 1; transform: translateY(0); }
-.title.swap { opacity: 0 !important; transform: translateY(6px); }
-body.hide .title { opacity: 0 !important; }
+.title.swap { opacity: 0 !important; transform: translateY(10px); }
+body.hide .title { opacity: 0 !important; transform: translateY(-34px); }
 @keyframes rise { from { opacity: 0; transform: translateY(12px); filter: blur(8px); } }
 
 @media (max-width: 600px) { .tune { grid-template-columns: minmax(0, 1fr); } .title { top: calc(14px + env(safe-area-inset-top, 0px)); left: max(16px, env(safe-area-inset-left, 0px)); max-width: 56vw; font-size: clamp(1.15rem, 5vw, 1.55rem) !important; } }
@@ -77,7 +77,7 @@ body.fx .tune.lo,body.fx #modes,body.fx .lab,body.fx #clearb{display:none}
 #md img{max-width:100%;max-height:78vh;border-radius:10px}
 #md a{padding:10px 22px;border-radius:99px;background:#fff;color:#0b1020;font-weight:600;text-decoration:none}
 /* ---------- dock ---------- */
-.dock { position: fixed; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); z-index: 20; transform: translate(-50%, 10px); display: flex; align-items: center; gap: 6px; padding: 5px; max-width: calc(100vw - 16px); border-radius: 999px; background: var(--dockbg, rgba(12, 15, 26, 0.58)); color: var(--tt, var(--text)); -webkit-backdrop-filter: blur(22px) saturate(1.5); backdrop-filter: blur(22px) saturate(1.5); box-shadow: inset 0 0 0 1px rgba(127, 127, 127, 0.2), 0 14px 40px -14px rgba(0, 0, 0, 0.6); opacity: 0; pointer-events: none; transition: opacity 0.55s var(--ease), transform 0.65s var(--ease); }
+.dock { position: fixed; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); z-index: 20; transform: translate(-50%, 42px); display: flex; align-items: center; gap: 6px; padding: 5px; max-width: calc(100vw - 16px); border-radius: 999px; background: var(--dockbg, rgba(12, 15, 26, 0.58)); color: var(--tt, var(--text)); -webkit-backdrop-filter: blur(22px) saturate(1.5); backdrop-filter: blur(22px) saturate(1.5); box-shadow: inset 0 0 0 1px rgba(127, 127, 127, 0.2), 0 14px 40px -14px rgba(0, 0, 0, 0.6); opacity: 0; pointer-events: none; transition: opacity 0.6s var(--ease), transform 0.7s var(--ease); }
 body.ui-dock .dock, body.ui-lock .dock, body.tuneopen .dock, .dock:focus-within { opacity: 1 !important; transform: translate(-50%, 0); pointer-events: auto; }
 #lockb .lk-c { display: none; }
 #lockb[aria-pressed="true"] .lk-c { display: block; }
@@ -1379,35 +1379,30 @@ body.tuneopen .sheet { opacity: 1; transform: translate(-50%, 0) scale(1); point
     if (uiLocked) return;
     const Hh = innerHeight;
     const nearDock = cy >= Hh - 155;
-    const nearTitle = cx <= 360 && cy <= 115;
+    const nearTitle = cx <= 380 && cy <= 125;
+    const inUI = nearDock || nearTitle;
     if (isTouch) {
-      if (nearDock) { setDockUI(true); clearTimeout(dockHideT); dockHideT = setTimeout(() => { if (!document.body.classList.contains('tuneopen') && !uiLocked) setDockUI(false); }, 5000); }
-      if (nearTitle) flashTitle(5000);
+      if (inUI) {
+        setDockUI(true); setTitleUI(true);
+        clearTimeout(dockHideT);
+        dockHideT = setTimeout(() => { if (!document.body.classList.contains('tuneopen') && !uiLocked) { setDockUI(false); setTitleUI(false); } }, 5000);
+      }
       return;
     }
-    if (nearDock) {
-      clearTimeout(dockHideT);
-      if (!inDockZone) {
-        inDockZone = true;
-        if (!uiDockOn) { clearTimeout(dockDwellT); dockDwellT = setTimeout(() => { if (inDockZone && !ptr.down) setDockUI(true); }, 240); }
+    if (inUI) {
+      clearTimeout(dockHideT); clearTimeout(titleHideT);
+      if (!inDockZone && !inTitleZone) {
+        clearTimeout(dockDwellT);
+        dockDwellT = setTimeout(() => { if ((inDockZone || inTitleZone) && !ptr.down) { setDockUI(true); setTitleUI(true); } }, 180);
+      } else if (!uiDockOn || !uiTitleOn) {
+        setDockUI(true); setTitleUI(true);
       }
-    } else if (inDockZone) {
-      inDockZone = false;
+      inDockZone = nearDock; inTitleZone = nearTitle;
+    } else if (inDockZone || inTitleZone) {
+      inDockZone = false; inTitleZone = false;
       clearTimeout(dockDwellT);
       clearTimeout(dockHideT);
-      dockHideT = setTimeout(() => { if (!inDockZone && !document.body.classList.contains('tuneopen') && !uiLocked) setDockUI(false); }, 5000);
-    }
-    if (nearTitle) {
-      clearTimeout(titleHideT);
-      if (!inTitleZone) {
-        inTitleZone = true;
-        if (!uiTitleOn) { clearTimeout(titleDwellT); titleDwellT = setTimeout(() => { if (inTitleZone && !ptr.down) setTitleUI(true); }, 240); }
-      }
-    } else if (inTitleZone) {
-      inTitleZone = false;
-      clearTimeout(titleDwellT);
-      clearTimeout(titleHideT);
-      titleHideT = setTimeout(() => { if (!inTitleZone && !uiLocked) setTitleUI(false); }, 5000);
+      dockHideT = setTimeout(() => { if (!inDockZone && !inTitleZone && !document.body.classList.contains('tuneopen') && !uiLocked) { setDockUI(false); setTitleUI(false); } }, 5000);
     }
   };
   addEventListener('pointermove', e => handleHoverZone(e.clientX, e.clientY, e.pointerType === 'touch'), { passive: true });

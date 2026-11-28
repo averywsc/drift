@@ -1220,8 +1220,13 @@ body.tuneopen .sheet { opacity: 1; transform: translate(-50%, 0) scale(1); point
   fxc.addEventListener('pointerleave', () => { if (!fp.down) fp.in = false; });
   addEventListener('resize', () => { if (S.view === 'fx') fxStart(); });
 
-  // connected modes: 19 distinct worlds + 35 Kinetic physics sims + 35 Drift modes (89 total; no color-variant clutter)
+  // connected modes: 24 distinct worlds (incl. 5 ASMR tactile sandboxes) + 35 Kinetic physics sims + 35 Drift modes (94 total)
   const WORLD_FAMILIES = [
+    ['sandfall',       'Sandfall',       'sandfall.html',                  ['Gold']],
+    ['tideglass',      'Tideglass',      'tideglass.html',                 ['Shore']],
+    ['popfield',       'Popfield',       'popfield.html',                  ['Wrap']],
+    ['clickworks',     'Clickworks',     'clickworks.html',                ['Switches']],
+    ['rainpane',       'Rainpane',       'rainpane.html',                  ['Mist']],
     ['deepfold',       'Deepfold',       'index%20-%20Copy.html',          ['Lattice', 'Mandala', 'Gyroid', 'Nebula', 'Bulb']],
     ['limb',           'Limb',           'Limb.html',                      ['Terra', 'Glacier', 'Cinder', 'Jovian', 'Ringed']],
     ['event-horizon',  'Event Horizon',  'Event%20Horizon.html',           ['Nebula']],
@@ -1413,7 +1418,56 @@ body.tuneopen .sheet { opacity: 1; transform: translate(-50%, 0) scale(1); point
         c.globalCompositeOperation = 'source-over';
         c.fillStyle = '#05060b'; c.fillRect(0, 0, w, h);
         c.globalCompositeOperation = 'lighter';
-        if (fam === 'event-horizon') {
+        if (fam === 'sandfall') {
+          c.globalCompositeOperation = 'source-over';
+          c.fillStyle = '#09080f'; c.fillRect(0, 0, w, h);
+          c.fillStyle = '#e4b86a'; c.beginPath(); c.moveTo(0, h);
+          for (let x = 0; x <= w; x += 12) c.lineTo(x, h * 0.72 - Math.sin(x / w * Math.PI) * h * 0.22 + Math.sin(x * 0.08) * 3);
+          c.lineTo(w, h); c.closePath(); c.fill();
+          c.fillStyle = '#f8d892';
+          for (let i = 0; i < 24; i++) {
+            const yy = ((s * 65 + i * 11) % (h * 0.65));
+            c.fillRect(cx + Math.sin(s * 1.5 + i) * 14, yy, 2.5, 2.5);
+          }
+        } else if (fam === 'tideglass') {
+          c.globalCompositeOperation = 'source-over';
+          c.fillStyle = '#041222'; c.fillRect(0, 0, w, h);
+          c.globalCompositeOperation = 'lighter';
+          for (let i = 0; i < 6; i++) {
+            const rr = ((s * 28 + i * 18) % (m * 0.52));
+            c.strokeStyle = `rgba(110,220,255,${(1 - rr / (m * 0.52)) * 0.72})`; c.lineWidth = 1.6;
+            c.beginPath(); c.arc(cx, cy, rr, 0, TAU); c.stroke();
+          }
+        } else if (fam === 'popfield') {
+          for (let r = 0; r < 4; r++) for (let col = 0; col < 5; col++) {
+            const bx = w * (0.16 + col * 0.17) + (r & 1 ? 10 : 0), by = h * (0.2 + r * 0.2);
+            const pop = ((Math.floor(s * 2.5) + r * 3 + col) % 11 === 0);
+            const rr = pop ? 2 : 12 + Math.sin(s * 3 + r + col) * 1.2;
+            c.strokeStyle = `hsla(${(195 + col * 32 + r * 20) % 360},92%,72%,0.78)`; c.lineWidth = 1.5;
+            c.beginPath(); c.arc(bx, by, rr, 0, TAU); c.stroke();
+          }
+        } else if (fam === 'clickworks') {
+          for (let r = 0; r < 3; r++) for (let col = 0; col < 4; col++) {
+            const on = ((Math.floor(s * 3) + r * 2 + col) % 5 === 0);
+            c.fillStyle = on ? `hsla(${195 + col * 35},90%,65%,0.85)` : 'rgba(255,255,255,0.12)';
+            c.fillRect(w * (0.16 + col * 0.18), h * (0.2 + r * 0.22), w * 0.13, h * 0.16);
+          }
+        } else if (fam === 'rainpane') {
+          c.globalCompositeOperation = 'source-over';
+          c.fillStyle = '#070b16'; c.fillRect(0, 0, w, h);
+          c.globalCompositeOperation = 'lighter';
+          for (let i = 0; i < 6; i++) {
+            const bx = w * (0.15 + i * 0.14), by = h * (0.3 + (i % 3) * 0.2);
+            const g = c.createRadialGradient(bx, by, 0, bx, by, 26);
+            g.addColorStop(0, `hsla(${i * 55 + 25},90%,68%,0.3)`); g.addColorStop(1, 'rgba(0,0,0,0)');
+            c.fillStyle = g; c.beginPath(); c.arc(bx, by, 26, 0, TAU); c.fill();
+          }
+          c.fillStyle = 'rgba(220,240,255,0.75)';
+          for (let i = 0; i < 16; i++) {
+            const x = ((i * 47) % w), y = ((s * (26 + (i % 4) * 10) + i * 23) % h);
+            c.beginPath(); c.ellipse(x, y, 2.2, 3.2, 0, 0, TAU); c.fill();
+          }
+        } else if (fam === 'event-horizon') {
           const eh = [28, 42, 165, 275][sub % 4];
           for (let i = 0; i < 6; i++) {
             const rx = m * (0.24 + i * 0.055), ry = m * (0.08 + i * 0.02);

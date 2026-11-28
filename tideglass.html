@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="drift-bridge.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tideglass</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #020812; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; }
+  h1 { position: fixed; top: 20px; left: 24px; margin: 0; color: #e2f5ff; font: 300 1.8rem/1 Georgia, serif; pointer-events: none; }
+  nav#n { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; }
+</style>
+<link rel="stylesheet" href="drift-bridge.css">
+</head>
+<body>
+<canvas id="c" aria-label="Moonlit wave cove and luminous sea glass"></canvas>
+<h1>Tideglass</h1>
+<nav id="n" aria-label="Mode"></nav>
+<script>
+(() => {
+  'use strict';
+  const cv = document.getElementById('c'), out = cv.getContext('2d');
+  const sim = document.createElement('canvas'), sctx = sim.getContext('2d');
+  const bloom = document.createElement('canvas'), bctx = bloom.getContext('2d');
+  const MODES = ['Shore', 'Rain', 'Swell', 'Skip'];
+  let mode = 0;
+  const nav = document.getElementById('n');
+  const btns = MODES.map((nm, i) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = nm;
+    if (i === 0) b.className = 'on';
+    b.onclick = () => { mode = i; btns.forEach(x => x.classList.remove('on')); b.classList.add('on'); };
+    nav.appendChild(b); return b;
+  });
+
+  // Pure ASMR Moonlit Surf, Foam Wash & Water Plop Foley (zero music)
+  let AC = null, surfGain = null, surfFilt = null, foamGain = null;
+  const wakeAudio = () => {
+    if (AC) { if (AC.state === 'suspended') AC.resume().catch(() => {}); return; }
+    const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
+    AC = new A();
+    const len = AC.sampleRate * 3;
+    const nbuf = AC.createBuffer(2, len, AC.sampleRate);
+    for (let ch = 0; ch < 2; ch++) {
+      const d = nbuf.getChannelData(ch);
+      let last = 0;
+      for (let i = 0; i < len; i++) {
+        const w = Math.random() * 2 - 1;
+        last = (last + 0.035 * w) / 1.035;
+        d[i] = last * 2.8 + w * 0.07;
+      }
+    }
+    const s1 = AC.createBufferSource(); s1.buffer = nbuf; s1.loop = true;
+    surfFilt = AC.createBiquadFilter(); surfFilt.type = 'lowpass'; surfFilt.frequency.value = 320; surfFilt.Q.value = 0.7;
+    surfGain = AC.createGain(); surfGain.gain.value = 0.14;
+    s1.connect(surfFilt); surfFilt.connect(surfGain); surfGain.connect(AC.destination); s1.start();
+
+    const s2 = AC.createBufferSource(); s2.buffer = nbuf; s2.loop = true;
+    const f2 = AC.createBiquadFilter(); f2.type = 'bandpass'; f2.frequency.value = 1900; f2.Q.value = 0.85;
+    foamGain = AC.createGain(); foamGain.gain.value = 0.02;
+    s2.connect(f2); f2.connect(foamGain); foamGain.connect(AC.destination); s2.start();
+  };
+  const plopSound = (pan, big) => {
+    if (!AC || AC.state !== 'running') return;
+    const now = AC.currentTime;
+    const o = AC.createOscillator(), g = AC.createGain();
+    const f0 = big ? 165 + Math.random() * 65 : 330 + Math.random() * 240;
+    o.type = 'sine';
+    o.frequency.setValueAtTime(f0, now);
+    o.frequency.exponentialRampToValueAtTime(f0 * (big ? 2.2 : 2.7), now + (big ? 0.11 : 0.065));
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(big ? 0.14 : 0.075, now + 0.007);
+    g.gain.exponentialRampToValueAtTime(0.0008, now + (big ? 0.14 : 0.085));
+    o.connect(g);
+    if (AC.createStereoPanner) { const p = AC.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); g.connect(p); p.connect(AC.destination); }
+    else g.connect(AC.destination);
+    o.start(now); o.stop(now + 0.16);
+  };
+
+  let W = 0, H = 0, gw = 0, gh = 0, cur = null, prev = null, img = null, px = null;
+  const pebbles = [], sparkles = [], skips = [], scale = 3.5;
+  const init = () => {
+    const dpr = Math.min(2, devicePixelRatio || 1);
+    W = cv.width = Math.round(innerWidth * dpr);
+    H = cv.height = Math.round(innerHeight * dpr);
+    gw = Math.max(110, Math.floor(innerWidth / scale));
+    gh = Math.max(82, Math.floor(innerHeight / scale));
+    sim.width = gw; sim.height = gh;
+    bloom.width = Math.max(40, Math.ceil(gw / 3));
+    bloom.height = Math.max(30, Math.ceil(gh / 3));
+    cur = new Float32Array(gw * gh);
+    prev = new Float32Array(gw * gh);
+    img = sctx.createImageData(gw, gh);
+    px = img.data;
+    pebbles.length = 0;
+    const pcols = ['#46e6c8','#78dcff','#f4d6a8','#5be0a4','#a8c8ff','#ffbf96'];
+    for (let i = 0; i < 28; i++) {
+      pebbles.push({
+        x: Math.random() * W, y: Math.random() * H,
+        rx: (10 + Math.random() * 20) * dpr, ry: (7 + Math.random() * 14) * dpr,
+        ang: Math.random() * 3.14, c: pcols[i % pcols.length]
+      });
+    }
+  };
+  init();
+  addEventListener('resize', init);
+
+  const disturb = (gx, gy, rad, amp) => {
+    for (let dy = -rad; dy <= rad; dy++) {
+      for (let dx = -rad; dx <= rad; dx++) {
+        const d2 = dx * dx + dy * dy;
+        if (d2 > rad * rad) continue;
+        const x = (gx + dx) | 0, y = (gy + dy) | 0;
+        if (x > 1 && x < gw - 2 && y > 1 && y < gh - 2) {
+          prev[y * gw + x] += amp * Math.cos(Math.sqrt(d2) / rad * Math.PI * 0.5);
+        }
+      }
+    }
+    for (let k = 0; k < 5; k++) {
+      sparkles.push({ x: gx / gw * W + (Math.random() - 0.5) * 40, y: gy / gh * H + (Math.random() - 0.5) * 40, vx: (Math.random() - 0.5) * 1.4, vy: (Math.random() - 0.5) * 1.4, a: 0.9, r: 1.5 + Math.random() * 3 });
+    }
+  };
+
+  const ptr = { x: 0, y: 0, down: false, lx: 0, ly: 0 };
+  const toGrid = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * gw, (e.clientY - r.top) / r.height * gh]; };
+  let lastPlop = 0;
+  cv.addEventListener('pointerdown', e => {
+    cv.setPointerCapture(e.pointerId);
+    const [gx, gy] = toGrid(e);
+    ptr.x = ptr.lx = gx; ptr.y = ptr.ly = gy; ptr.down = true;
+    wakeAudio(); disturb(gx, gy, 5, 2.0); plopSound((gx / gw) * 2 - 1, true);
+  });
+  cv.addEventListener('pointermove', e => {
+    const [gx, gy] = toGrid(e);
+    if (ptr.down) {
+      disturb(gx, gy, 4, 1.25);
+      const now = performance.now();
+      if (now - lastPlop > 110) { plopSound((gx / gw) * 2 - 1, false); lastPlop = now; }
+    }
+    ptr.lx = ptr.x; ptr.ly = ptr.y; ptr.x = gx; ptr.y = gy;
+  });
+  ['pointerup', 'pointercancel'].forEach(ev => cv.addEventListener(ev, () => {
+    if (ptr.down && mode === 3) {
+      const vx = (ptr.x - ptr.lx) * 0.7 || 1.5, vy = (ptr.y - ptr.ly) * 0.7 || -0.7;
+      skips.push({ x: ptr.x, y: ptr.y, vx, vy, b: 7, t: 0 });
+    }
+    ptr.down = false;
+  }));
+
+  let t = 0;
+  const frame = () => {
+    t += 0.016;
+    const waveCycle = 0.5 + 0.5 * Math.sin(t * 0.62);
+    if (mode === 0 || mode === 2) {
+      const amp = (mode === 2 ? 0.62 : 0.34) * Math.sin(t * 1.4);
+      for (let x = 2; x < gw - 2; x++) prev[2 * gw + x] += amp * (0.7 + 0.3 * Math.sin(x * 0.07 + t));
+    }
+    if (mode === 1 && Math.random() < 0.28) {
+      const rx = 4 + Math.random() * (gw - 8), ry = 4 + Math.random() * (gh - 8);
+      disturb(rx, ry, 2, 1.45);
+      if (Math.random() < 0.38) plopSound((rx / gw) * 2 - 1, false);
+    }
+    for (let i = skips.length - 1; i >= 0; i--) {
+      const sk = skips[i]; sk.x += sk.vx; sk.y += sk.vy; sk.t++;
+      if (sk.t % 8 === 0) { disturb(sk.x, sk.y, 3, 1.65); plopSound((sk.x / gw) * 2 - 1, false); sk.b--; sk.vx *= 0.89; sk.vy *= 0.89; }
+      if (sk.b <= 0 || sk.x < 2 || sk.x > gw - 2 || sk.y < 2 || sk.y > gh - 2) skips.splice(i, 1);
+    }
+
+    const damp = mode === 2 ? 0.987 : 0.979;
+    for (let y = 1; y < gh - 1; y++) {
+      const row = y * gw;
+      for (let x = 1; x < gw - 1; x++) {
+        const i = row + x;
+        cur[i] = ((prev[i - 1] + prev[i + 1] + prev[i - gw] + prev[i + gw]) * 0.5 - cur[i]) * damp;
+      }
+    }
+    const tmp = prev; prev = cur; cur = tmp;
+
+    if (AC && AC.state === 'running') {
+      const now = AC.currentTime;
+      const wBase = mode === 2 ? 0.22 : mode === 1 ? 0.08 : 0.14;
+      surfGain.gain.setTargetAtTime(wBase * (0.55 + 0.45 * waveCycle), now, 0.25);
+      surfFilt.frequency.setTargetAtTime(210 + waveCycle * (mode === 2 ? 540 : 340), now, 0.25);
+      foamGain.gain.setTargetAtTime(0.015 + waveCycle * 0.05, now, 0.25);
+    }
+
+    // Moonlit Fresnel specular water shading with bioluminescent crests
+    const moonX = gw * 0.5 + Math.sin(t * 0.15) * gw * 0.18;
+    for (let y = 1; y < gh - 1; y++) {
+      const row = y * gw, depth = y / gh;
+      for (let x = 1; x < gw - 1; x++) {
+        const i = row + x, p4 = i * 4;
+        const dx = prev[i + 1] - prev[i - 1], dy = prev[i + gw] - prev[i - gw];
+        const moonPull = Math.exp(-Math.pow((x - moonX) / (gw * 0.34), 2)) * (1 - depth * 0.4);
+        const spec = Math.max(0, dx * 0.72 + dy * 0.85);
+        const glint = Math.pow(spec, 2.2) * (160 + moonPull * 240);
+        const biolum = Math.max(0, (dx * dx + dy * dy) * 52);
+        px[p4]     = Math.max(0, Math.min(255, 4 + depth * 12 + moonPull * 18 + glint * 0.95 + biolum * 0.2));
+        px[p4 + 1] = Math.max(0, Math.min(255, 18 + depth * 46 + moonPull * 36 + glint * 1.1 + biolum * 1.2));
+        px[p4 + 2] = Math.max(0, Math.min(255, 42 + depth * 64 + moonPull * 54 + glint * 1.2 + biolum * 1.5));
+        px[p4 + 3] = 255;
+      }
+    }
+    sctx.putImageData(img, 0, 0);
+
+    out.imageSmoothingEnabled = true;
+    out.drawImage(sim, 0, 0, W, H);
+
+    // Glowing refracted sea-glass pebbles beneath the water
+    out.save();
+    out.globalCompositeOperation = 'screen';
+    for (let i = 0; i < pebbles.length; i++) {
+      const pb = pebbles[i];
+      const gx = Math.max(1, Math.min(gw - 2, (pb.x / W * gw) | 0)), gy = Math.max(1, Math.min(gh - 2, (pb.y / H * gh) | 0));
+      const disp = prev[gy * gw + gx] * 14;
+      const g = out.createRadialGradient(pb.x + disp, pb.y + disp * 0.6, 0, pb.x + disp, pb.y + disp * 0.6, pb.rx * 1.4);
+      g.addColorStop(0, pb.c + '44'); g.addColorStop(1, 'rgba(0,0,0,0)');
+      out.fillStyle = g;
+      out.beginPath(); out.ellipse(pb.x + disp, pb.y + disp * 0.6, pb.rx * 1.3, pb.ry * 1.3, pb.ang, 0, Math.PI * 2); out.fill();
+    }
+    // Bioluminescent foam sparkles
+    for (let i = sparkles.length - 1; i >= 0; i--) {
+      const sp = sparkles[i]; sp.x += sp.vx; sp.y += sp.vy; sp.a *= 0.94;
+      if (sp.a < 0.03) { sparkles.splice(i, 1); continue; }
+      out.fillStyle = `rgba(155,245,255,${sp.a})`;
+      out.beginPath(); out.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2); out.fill();
+    }
+    // Moonlit bloom pass
+    bctx.drawImage(sim, 0, 0, bloom.width, bloom.height);
+    out.globalCompositeOperation = 'lighter';
+    out.globalAlpha = 0.28;
+    out.drawImage(bloom, 0, 0, W, H);
+    out.restore();
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

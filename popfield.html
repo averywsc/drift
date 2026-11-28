@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="drift-bridge.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Popfield</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #05050d; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: pointer; }
+  h1 { position: fixed; top: 20px; left: 24px; margin: 0; color: #f6eeff; font: 300 1.8rem/1 Georgia, serif; pointer-events: none; }
+  nav#n { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; }
+</style>
+<link rel="stylesheet" href="drift-bridge.css">
+</head>
+<body>
+<canvas id="c" aria-label="Iridescent soap and glass popping spheres"></canvas>
+<h1>Popfield</h1>
+<nav id="n" aria-label="Style"></nav>
+<script>
+(() => {
+  'use strict';
+  const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+  const TAU = Math.PI * 2;
+  const MODES = ['Bubble Wrap', 'Soap Drift', 'Pearl Pop'];
+  let mode = 0;
+  const nav = document.getElementById('n');
+  const btns = MODES.map((nm, i) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = nm;
+    if (i === 0) b.className = 'on';
+    b.onclick = () => { mode = i; btns.forEach(x => x.classList.remove('on')); b.classList.add('on'); rebuild(); };
+    nav.appendChild(b); return b;
+  });
+
+  // Pure ASMR Satisfying Multi-Layer Pop Foley (zero music)
+  let AC = null, popNoise = null;
+  const wakeAudio = () => {
+    if (AC) { if (AC.state === 'suspended') AC.resume().catch(() => {}); return; }
+    const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
+    AC = new A();
+    popNoise = AC.createBuffer(1, 1100, AC.sampleRate);
+    const d = popNoise.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 4.2);
+  };
+  const playPop = (pan, sizeNorm) => {
+    if (!AC || AC.state !== 'running') return;
+    const now = AC.currentTime;
+    const o = AC.createOscillator(), g = AC.createGain();
+    const baseF = (mode === 0 ? 205 : mode === 2 ? 285 : 170) + (1 - sizeNorm) * 265 + (Math.random() - 0.5) * 40;
+    o.type = 'sine';
+    o.frequency.setValueAtTime(baseF * 0.68, now);
+    o.frequency.exponentialRampToValueAtTime(baseF * 3.1, now + 0.044);
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.28, now + 0.0035);
+    g.gain.exponentialRampToValueAtTime(0.0008, now + 0.058);
+    o.connect(g);
+    const ns = AC.createBufferSource(); ns.buffer = popNoise;
+    const nf = AC.createBiquadFilter(); nf.type = 'bandpass'; nf.frequency.value = 1900 + (1 - sizeNorm) * 2400; nf.Q.value = 1.5;
+    const ng = AC.createGain(); ng.gain.value = mode === 0 ? 0.26 : 0.16;
+    ns.connect(nf); nf.connect(ng);
+    if (AC.createStereoPanner) {
+      const p = AC.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan));
+      g.connect(p); ng.connect(p); p.connect(AC.destination);
+    } else { g.connect(AC.destination); ng.connect(AC.destination); }
+    o.start(now); o.stop(now + 0.068); ns.start(now);
+  };
+
+  let W = 0, H = 0, dpr = 1;
+  const bubbles = [], bursts = [], mists = [];
+  const resize = () => {
+    dpr = Math.min(2, devicePixelRatio || 1);
+    W = cv.width = Math.round(innerWidth * dpr);
+    H = cv.height = Math.round(innerHeight * dpr);
+    rebuild();
+  };
+  const rebuild = () => {
+    bubbles.length = 0; bursts.length = 0; mists.length = 0;
+    if (mode === 0) {
+      const rad = Math.max(20, Math.min(36, Math.min(W, H) / 21));
+      const dx = rad * 2.18, dy = rad * 1.9;
+      for (let r = 0, y = rad * 1.5; y < H - rad * 1.2; r++, y += dy) {
+        for (let x = rad * 1.5 + (r & 1 ? dx * 0.5 : 0); x < W - rad * 1.2; x += dx) {
+          bubbles.push({ x, y, ox: x, oy: y, vx: 0, vy: 0, r: rad, tr: rad, jiggle: 0, hue: (185 + (x / W) * 145 + (y / H) * 55) % 360, popped: false, regen: 0, ph: Math.random() * TAU });
+        }
+      }
+    } else if (mode === 1) {
+      for (let i = 0; i < 48; i++) {
+        const rad = (18 + Math.random() * 38) * dpr;
+        bubbles.push({ x: Math.random() * W, y: Math.random() * H, vx: (Math.random() - 0.5) * 0.8 * dpr, vy: (-0.28 - Math.random() * 0.65) * dpr, r: rad, tr: rad, jiggle: 0, hue: Math.random() * 360, popped: false, regen: 0, ph: Math.random() * TAU });
+      }
+    } else {
+      for (let i = 0; i < 66; i++) {
+        const rad = (15 + Math.random() * 25) * dpr;
+        bubbles.push({ x: W * (0.12 + Math.random() * 0.76), y: H * (0.12 + Math.random() * 0.76), vx: (Math.random() - 0.5) * 0.5, vy: (Math.random() - 0.5) * 0.5, r: rad, tr: rad, jiggle: 0, hue: (260 + Math.random() * 120) % 360, popped: false, regen: 0, ph: Math.random() * TAU });
+      }
+    }
+  };
+  resize();
+  addEventListener('resize', resize);
+
+  const popBubble = (b, chain) => {
+    if (b.popped) return;
+    b.popped = true;
+    b.regen = mode === 0 ? 210 + Math.random() * 150 : 40 + Math.random() * 75;
+    playPop((b.x / W) * 2 - 1, Math.min(1, b.tr / (52 * dpr)));
+    if (navigator.vibrate) navigator.vibrate(5);
+    // Jiggle nearby bubbles for tactile spring feel
+    bubbles.forEach(o => {
+      if (!o.popped) {
+        const d = Math.hypot(o.x - b.x, o.y - b.y);
+        if (d < b.tr * 4.2) o.jiggle = Math.min(1, o.jiggle + (1 - d / (b.tr * 4.2)) * 0.9);
+      }
+    });
+    mists.push({ x: b.x, y: b.y, r: b.r * 0.6, maxR: b.r * 2.8, a: 0.45, hue: b.hue });
+    bursts.push({ x: b.x, y: b.y, r: b.r * 0.75, maxR: b.r * 2.4, a: 1, hue: b.hue, sparks: Array.from({ length: 14 }, () => { const a = Math.random() * TAU, s = (1.6 + Math.random() * 4.4) * dpr; return { x: b.x, y: b.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, r: (1.2 + Math.random() * 2.2) * dpr }; }) });
+    if (mode === 2 && chain > 0) {
+      bubbles.forEach(o => {
+        if (!o.popped && Math.hypot(o.x - b.x, o.y - b.y) < (b.tr + o.tr) * 1.48) {
+          setTimeout(() => popBubble(o, chain - 1), 42 + Math.random() * 48);
+        }
+      });
+    }
+  };
+
+  const ptr = { x: -999, y: -999, down: false };
+  const hitTest = (x, y) => {
+    for (let i = bubbles.length - 1; i >= 0; i--) {
+      const b = bubbles[i];
+      if (!b.popped && Math.hypot(x - b.x, y - b.y) <= b.r * 1.08) {
+        popBubble(b, mode === 2 ? 2 : 0);
+        if (mode === 1) break;
+      }
+    }
+  };
+  const getPos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * dpr, (e.clientY - r.top) * dpr]; };
+  cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); const [x, y] = getPos(e); ptr.x = x; ptr.y = y; ptr.down = true; wakeAudio(); hitTest(x, y); });
+  cv.addEventListener('pointermove', e => { const [x, y] = getPos(e); ptr.x = x; ptr.y = y; if (ptr.down) hitTest(x, y); });
+  ['pointerup', 'pointercancel'].forEach(ev => cv.addEventListener(ev, () => { ptr.down = false; }));
+
+  let t = 0;
+  const frame = () => {
+    t += 0.016;
+    // Deep velvet iridescent backdrop
+    const bg = ctx.createRadialGradient(W * 0.5, H * 0.45, 0, W * 0.5, H * 0.5, Math.hypot(W, H) * 0.72);
+    bg.addColorStop(0, '#111026'); bg.addColorStop(0.55, '#070714'); bg.addColorStop(1, '#020207');
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+    // Subtle drifting ambient light clouds behind bubbles
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    for (let k = 0; k < 3; k++) {
+      const ax = W * (0.5 + 0.28 * Math.sin(t * 0.22 + k * 2.1)), ay = H * (0.5 + 0.24 * Math.cos(t * 0.18 + k * 1.7)), ar = Math.min(W, H) * 0.44;
+      const ag = ctx.createRadialGradient(ax, ay, 0, ax, ay, ar);
+      ag.addColorStop(0, `hsla(${(210 + k * 65 + t * 8) % 360},85%,58%,0.08)`); ag.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = ag; ctx.beginPath(); ctx.arc(ax, ay, ar, 0, TAU); ctx.fill();
+    }
+    ctx.restore();
+
+    // Update & render thin-film iridescent spheres
+    for (let i = 0; i < bubbles.length; i++) {
+      const b = bubbles[i];
+      if (b.popped) {
+        b.regen--;
+        if (b.regen <= 0) {
+          b.popped = false; b.r = 1; b.jiggle = 0.7;
+          if (mode === 1) { b.x = Math.random() * W; b.y = H + b.tr; }
+        } else continue;
+      }
+      b.r += (b.tr - b.r) * 0.14;
+      b.jiggle *= 0.91;
+      if (mode === 1) {
+        b.x += b.vx + Math.sin(t * 1.3 + b.ph) * 0.4 * dpr; b.y += b.vy;
+        if (b.y < -b.tr * 2) { b.y = H + b.tr; b.x = Math.random() * W; }
+        if (b.x < -b.tr) b.x = W + b.tr; else if (b.x > W + b.tr) b.x = -b.tr;
+      } else if (mode === 2) {
+        b.x += b.vx; b.y += b.vy;
+        b.vx += (W * 0.5 - b.x) * 0.00018; b.vy += (H * 0.5 - b.y) * 0.00018;
+        b.vx *= 0.98; b.vy *= 0.98;
+        for (let j = i + 1; j < bubbles.length; j++) {
+          const o = bubbles[j]; if (o.popped) continue;
+          const dx = o.x - b.x, dy = o.y - b.y, d = Math.hypot(dx, dy) + 0.01, mn = b.r + o.r + 3 * dpr;
+          if (d < mn) { const f = (mn - d) * 0.05; const nx = dx / d * f, ny = dy / d * f; b.vx -= nx; b.vy -= ny; o.vx += nx; o.vy += ny; }
+        }
+      }
+      const wob = 1 + (0.03 + b.jiggle * 0.14) * Math.sin(t * (3.2 + b.jiggle * 12) + b.ph);
+      const rx = b.r * wob, ry = b.r / wob;
+      const h1 = (b.hue + t * 22) % 360, h2 = (h1 + 95) % 360, h3 = (h1 + 205) % 360;
+      // Thin-film iridescent body
+      const g = ctx.createRadialGradient(b.x - rx * 0.3, b.y - ry * 0.3, rx * 0.08, b.x, b.y, rx);
+      g.addColorStop(0, `hsla(${h1},100%,94%,0.22)`);
+      g.addColorStop(0.55, `hsla(${h1},88%,58%,0.09)`);
+      g.addColorStop(0.84, `hsla(${h2},96%,70%,0.36)`);
+      g.addColorStop(0.95, `hsla(${h3},100%,76%,0.65)`);
+      g.addColorStop(1, `hsla(${h3},100%,85%,0.04)`);
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.ellipse(b.x, b.y, rx, ry, 0, 0, TAU); ctx.fill();
+      ctx.strokeStyle = `hsla(${h2},100%,84%,0.48)`; ctx.lineWidth = 1.2 * dpr; ctx.stroke();
+      // Opposite internal caustic crescent
+      ctx.strokeStyle = `hsla(${h3},100%,82%,0.42)`; ctx.lineWidth = 2.2 * dpr;
+      ctx.beginPath(); ctx.arc(b.x, b.y, rx * 0.76, 0.35, 1.35); ctx.stroke();
+      // Crisp glossy top-left specular highlight + secondary dot
+      ctx.fillStyle = 'rgba(255,255,255,0.78)';
+      ctx.beginPath(); ctx.ellipse(b.x - rx * 0.34, b.y - ry * 0.34, rx * 0.24, ry * 0.12, -0.68, 0, TAU); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.45)';
+      ctx.beginPath(); ctx.arc(b.x - rx * 0.14, b.y - ry * 0.52, rx * 0.055, 0, TAU); ctx.fill();
+    }
+
+    // Pop mist clouds & sparkling shockwaves
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = mists.length - 1; i >= 0; i--) {
+      const ms = mists[i]; ms.r += (ms.maxR - ms.r) * 0.12; ms.a *= 0.91;
+      if (ms.a < 0.02) { mists.splice(i, 1); continue; }
+      const mg = ctx.createRadialGradient(ms.x, ms.y, 0, ms.x, ms.y, ms.r);
+      mg.addColorStop(0, `hsla(${ms.hue},95%,75%,${ms.a})`); mg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(ms.x, ms.y, ms.r, 0, TAU); ctx.fill();
+    }
+    for (let i = bursts.length - 1; i >= 0; i--) {
+      const u = bursts[i]; u.r += (u.maxR - u.r) * 0.22; u.a *= 0.87;
+      if (u.a < 0.03) { bursts.splice(i, 1); continue; }
+      ctx.strokeStyle = `hsla(${u.hue},100%,82%,${u.a})`; ctx.lineWidth = 2.2 * dpr * u.a;
+      ctx.beginPath(); ctx.arc(u.x, u.y, u.r, 0, TAU); ctx.stroke();
+      u.sparks.forEach(sp => {
+        sp.x += sp.vx; sp.y += sp.vy; sp.vy += 0.06 * dpr; sp.vx *= 0.95; sp.vy *= 0.95;
+        ctx.fillStyle = `hsla(${(u.hue + 50) % 360},100%,86%,${u.a})`;
+        ctx.beginPath(); ctx.arc(sp.x, sp.y, sp.r * u.a, 0, TAU); ctx.fill();
+      });
+    }
+    ctx.globalCompositeOperation = 'source-over';
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

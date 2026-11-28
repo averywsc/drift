@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="drift-bridge.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Clickworks</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #06070c; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: pointer; }
+  h1 { position: fixed; top: 20px; left: 24px; margin: 0; color: #eef2ff; font: 300 1.8rem/1 Georgia, serif; pointer-events: none; }
+  nav#n { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; }
+</style>
+<link rel="stylesheet" href="drift-bridge.css">
+</head>
+<body>
+<canvas id="c" aria-label="Luxury obsidian mechanical switches, dominoes, and magnetic beads"></canvas>
+<h1>Clickworks</h1>
+<nav id="n" aria-label="Board"></nav>
+<script>
+(() => {
+  'use strict';
+  const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+  const TAU = Math.PI * 2;
+  const MODES = ['Switches', 'Dominoes', 'Magnets'];
+  let mode = 0;
+  const nav = document.getElementById('n');
+  const btns = MODES.map((nm, i) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = nm;
+    if (i === 0) b.className = 'on';
+    b.onclick = () => { mode = i; btns.forEach(x => x.classList.remove('on')); b.classList.add('on'); rebuild(); };
+    nav.appendChild(b); return b;
+  });
+
+  // Pure ASMR Mechanical Thock, Click, Domino Clack & Magnet Snap (zero music)
+  let AC = null, clickBuf = null;
+  const wakeAudio = () => {
+    if (AC) { if (AC.state === 'suspended') AC.resume().catch(() => {}); return; }
+    const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
+    AC = new A();
+    clickBuf = AC.createBuffer(1, 750, AC.sampleRate);
+    const d = clickBuf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 6.2);
+  };
+  const playClick = (pan, kind, pitchMul) => {
+    if (!AC || AC.state !== 'running') return;
+    const now = AC.currentTime, pm = pitchMul || 1;
+    const ns = AC.createBufferSource(); ns.buffer = clickBuf;
+    const f = AC.createBiquadFilter(); f.type = 'bandpass';
+    f.frequency.value = (kind === 'mag' ? 4400 : kind === 'dom' ? 1950 : 2750) * pm;
+    f.Q.value = kind === 'mag' ? 3.8 : 1.9;
+    const ng = AC.createGain(); ng.gain.value = kind === 'mag' ? 0.3 : 0.25;
+    ns.connect(f); f.connect(ng);
+    const o = AC.createOscillator(), og = AC.createGain();
+    o.type = kind === 'mag' ? 'triangle' : 'sine';
+    const bf = (kind === 'mag' ? 960 : kind === 'dom' ? 350 : 200) * pm;
+    o.frequency.setValueAtTime(bf, now);
+    o.frequency.exponentialRampToValueAtTime(bf * 0.42, now + 0.03);
+    og.gain.setValueAtTime(0.001, now);
+    og.gain.linearRampToValueAtTime(kind === 'dom' ? 0.23 : 0.18, now + 0.002);
+    og.gain.exponentialRampToValueAtTime(0.0008, now + 0.034);
+    o.connect(og);
+    if (AC.createStereoPanner) {
+      const p = AC.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan));
+      ng.connect(p); og.connect(p); p.connect(AC.destination);
+    } else { ng.connect(AC.destination); og.connect(AC.destination); }
+    ns.start(now); o.start(now); o.stop(now + 0.04);
+  };
+
+  let W = 0, H = 0, dpr = 1;
+  const switches = [], dominoes = [], magnets = [], sparks = [], waves = [];
+  const resize = () => {
+    dpr = Math.min(2, devicePixelRatio || 1);
+    W = cv.width = Math.round(innerWidth * dpr);
+    H = cv.height = Math.round(innerHeight * dpr);
+    rebuild();
+  };
+  const rebuild = () => {
+    switches.length = 0; dominoes.length = 0; magnets.length = 0; sparks.length = 0; waves.length = 0;
+    if (mode === 0) {
+      const sz = Math.max(44, Math.min(68, Math.min(W, H) / 10.5));
+      const gap = 12 * dpr;
+      const cols = Math.max(4, Math.floor((W - 44 * dpr) / (sz + gap)));
+      const rows = Math.max(3, Math.floor((H - 96 * dpr) / (sz + gap)));
+      const ox = (W - cols * (sz + gap) + gap) * 0.5;
+      const oy = (H - rows * (sz + gap) + gap) * 0.5;
+      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+        switches.push({ x: ox + c * (sz + gap), y: oy + r * (sz + gap), sz, on: false, dep: 0, glow: 0, hue: (32 + (c / cols) * 165 + (r / rows) * 40) % 360 });
+      }
+    } else if (mode === 1) {
+      const n = 60, cx = W * 0.5, cy = H * 0.5, m = Math.min(W, H);
+      for (let i = 0; i < n; i++) {
+        const a = i * 0.34, rr = m * (0.08 + i / n * 0.39);
+        dominoes.push({ x: cx + Math.cos(a) * rr, y: cy + Math.sin(a) * rr, ang: a + Math.PI * 0.5, fall: 0, falling: false, hue: (28 + i * 5.2) % 360 });
+      }
+    } else {
+      for (let i = 0; i < 32; i++) {
+        magnets.push({
+          x: W * (0.16 + Math.random() * 0.68), y: H * (0.16 + Math.random() * 0.68),
+          vx: (Math.random() - 0.5) * 2 * dpr, vy: (Math.random() - 0.5) * 2 * dpr,
+          r: (12 + Math.random() * 6) * dpr, pol: i & 1 ? 1 : -1, clackCD: 0
+        });
+      }
+    }
+  };
+  resize();
+  addEventListener('resize', resize);
+
+  const ptr = { x: -999, y: -999, down: false, lastSw: null, lastDomX: -999, lastDomY: -999 };
+  const getPos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * dpr, (e.clientY - r.top) * dpr]; };
+
+  const triggerSwitch = sw => {
+    sw.on = !sw.on;
+    sw.dep = 1;
+    sw.glow = 1;
+    waves.push({ x: sw.x + sw.sz * 0.5, y: sw.y + sw.sz * 0.5, r: sw.sz * 0.4, maxR: sw.sz * 4.5, a: 0.7, hue: sw.hue });
+    playClick((sw.x / W) * 2 - 1, 'sw', sw.on ? 1.14 : 0.86);
+    if (navigator.vibrate) navigator.vibrate(4);
+  };
+
+  cv.addEventListener('pointerdown', e => {
+    cv.setPointerCapture(e.pointerId);
+    const [x, y] = getPos(e);
+    ptr.x = x; ptr.y = y; ptr.down = true; ptr.lastSw = null;
+    wakeAudio();
+    if (mode === 0) {
+      const sw = switches.find(s => x >= s.x && x <= s.x + s.sz && y >= s.y && y <= s.y + s.sz);
+      if (sw) { triggerSwitch(sw); ptr.lastSw = sw; }
+    } else if (mode === 1) {
+      let best = null, bd = 38 * dpr;
+      dominoes.forEach(d => { const dist = Math.hypot(d.x - x, d.y - y); if (dist < bd && !d.falling && d.fall < 0.1) { bd = dist; best = d; } });
+      if (best) { best.falling = true; playClick((best.x / W) * 2 - 1, 'dom', 1); }
+      else { ptr.lastDomX = x; ptr.lastDomY = y; }
+    }
+  });
+  cv.addEventListener('pointermove', e => {
+    const [x, y] = getPos(e); ptr.x = x; ptr.y = y;
+    if (!ptr.down) return;
+    if (mode === 0) {
+      const sw = switches.find(s => x >= s.x && x <= s.x + s.sz && y >= s.y && y <= s.y + s.sz);
+      if (sw && sw !== ptr.lastSw) { triggerSwitch(sw); ptr.lastSw = sw; }
+    } else if (mode === 1) {
+      const dist = Math.hypot(x - ptr.lastDomX, y - ptr.lastDomY);
+      if (dist > 22 * dpr && dominoes.length < 180) {
+        const ang = Math.atan2(y - ptr.lastDomY, x - ptr.lastDomX);
+        dominoes.push({ x, y, ang, fall: 0, falling: false, hue: (dominoes.length * 7 + 30) % 360 });
+        playClick((x / W) * 2 - 1, 'sw', 1.25);
+        ptr.lastDomX = x; ptr.lastDomY = y;
+      }
+    }
+  });
+  ['pointerup', 'pointercancel'].forEach(ev => cv.addEventListener(ev, () => { ptr.down = false; ptr.lastSw = null; }));
+
+  const frame = () => {
+    // Luxury studio obsidian gradient table
+    const bg = ctx.createRadialGradient(W * 0.5, H * 0.45, 0, W * 0.5, H * 0.5, Math.hypot(W, H) * 0.72);
+    bg.addColorStop(0, '#101320'); bg.addColorStop(0.6, '#080910'); bg.addColorStop(1, '#030408');
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+    if (mode === 0) {
+      // Expanding underglow light waves across the switch board
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      for (let i = waves.length - 1; i >= 0; i--) {
+        const wv = waves[i]; wv.r += (wv.maxR - wv.r) * 0.1; wv.a *= 0.92;
+        if (wv.a < 0.02) { waves.splice(i, 1); continue; }
+        const wg = ctx.createRadialGradient(wv.x, wv.y, wv.r * 0.4, wv.x, wv.y, wv.r);
+        wg.addColorStop(0, 'rgba(0,0,0,0)'); wg.addColorStop(0.7, `hsla(${wv.hue},95%,65%,${wv.a * 0.25})`); wg.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = wg; ctx.beginPath(); ctx.arc(wv.x, wv.y, wv.r, 0, TAU); ctx.fill();
+      }
+      ctx.restore();
+
+      for (let i = 0; i < switches.length; i++) {
+        const s = switches[i];
+        s.dep *= 0.82; s.glow *= 0.94;
+        const inset = s.dep * 4.5 * dpr, rr = 11 * dpr;
+        // Soft ambient underglow halo when active
+        if (s.on || s.glow > 0.04) {
+          ctx.save(); ctx.globalCompositeOperation = 'lighter';
+          const hg = ctx.createRadialGradient(s.x + s.sz * 0.5, s.y + s.sz * 0.5, 0, s.x + s.sz * 0.5, s.y + s.sz * 0.5, s.sz * 1.15);
+          hg.addColorStop(0, `hsla(${s.hue},95%,65%,${s.on ? 0.32 : s.glow * 0.28})`); hg.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(s.x + s.sz * 0.5, s.y + s.sz * 0.5, s.sz * 1.15, 0, TAU); ctx.fill();
+          ctx.restore();
+        }
+        // Recessed switch well
+        ctx.fillStyle = '#04050a';
+        ctx.beginPath(); ctx.roundRect(s.x, s.y + 2 * dpr, s.sz, s.sz, rr); ctx.fill();
+        // Sculpted beveled keycap
+        const kg = ctx.createLinearGradient(s.x, s.y, s.x, s.y + s.sz);
+        if (s.on) {
+          kg.addColorStop(0, `hsla(${s.hue},88%,72%,0.95)`);
+          kg.addColorStop(1, `hsla(${s.hue},85%,46%,0.92)`);
+        } else {
+          kg.addColorStop(0, 'rgba(46,52,72,0.75)');
+          kg.addColorStop(1, 'rgba(18,21,32,0.92)');
+        }
+        ctx.fillStyle = kg;
+        ctx.beginPath(); ctx.roundRect(s.x + inset, s.y + inset, s.sz - inset * 2, s.sz - inset * 2, rr * 0.88); ctx.fill();
+        ctx.strokeStyle = s.on ? `hsla(${s.hue},100%,88%,0.9)` : 'rgba(255,255,255,0.12)';
+        ctx.lineWidth = 1.2 * dpr; ctx.stroke();
+        // Center indicator jewel
+        ctx.fillStyle = s.on ? '#ffffff' : 'rgba(255,255,255,0.22)';
+        ctx.beginPath(); ctx.arc(s.x + s.sz * 0.5, s.y + s.sz * 0.5, (s.on ? 3.5 : 2) * dpr, 0, TAU); ctx.fill();
+      }
+    } else if (mode === 1) {
+      let allFallen = dominoes.length > 0;
+      for (let i = 0; i < dominoes.length; i++) {
+        const d = dominoes[i];
+        if (d.falling) {
+          d.fall = Math.min(1, d.fall + 0.14);
+          if (d.fall > 0.35 && d.fall < 0.55) {
+            for (let j = 0; j < dominoes.length; j++) {
+              const o = dominoes[j];
+              if (i !== j && !o.falling && o.fall === 0 && Math.hypot(o.x - d.x, o.y - d.y) < 35 * dpr) {
+                o.falling = true;
+                playClick((o.x / W) * 2 - 1, 'dom', 0.85 + (j % 12) * 0.03);
+              }
+            }
+          }
+          if (d.fall >= 1) d.falling = false;
+        }
+        if (d.fall < 1) allFallen = false;
+        ctx.save(); ctx.translate(d.x, d.y); ctx.rotate(d.ang);
+        const len = (7 + d.fall * 18) * dpr, wid = 15 * dpr;
+        // Soft drop shadow
+        ctx.fillStyle = 'rgba(0,0,0,0.45)';
+        ctx.beginPath(); ctx.roundRect(-len * 0.5 + 3 * dpr, -wid * 0.5 + 4 * dpr, len, wid, 3.5 * dpr); ctx.fill();
+        // Luminous acrylic & brass tile
+        const dg = ctx.createLinearGradient(-len * 0.5, 0, len * 0.5, 0);
+        if (d.fall > 0.1) {
+          dg.addColorStop(0, `hsla(${d.hue},95%,78%,0.95)`);
+          dg.addColorStop(1, `hsla(${(d.hue + 25) % 360},90%,52%,0.9)`);
+        } else {
+          dg.addColorStop(0, '#eef3ff'); dg.addColorStop(1, '#98a6c4');
+        }
+        ctx.fillStyle = dg;
+        ctx.beginPath(); ctx.roundRect(-len * 0.5, -wid * 0.5, len, wid, 3.5 * dpr); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 0.9 * dpr; ctx.stroke();
+        ctx.restore();
+      }
+      if (allFallen) dominoes.forEach(d => { d.fall = 0; d.falling = false; });
+    } else {
+      // Glowing magnetic field lines between opposite poles
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < magnets.length; i++) {
+        const a = magnets[i];
+        if (a.clackCD > 0) a.clackCD--;
+        if (ptr.down) {
+          const dx = ptr.x - a.x, dy = ptr.y - a.y, d = Math.hypot(dx, dy) + 1;
+          if (d < 280 * dpr) { a.vx += dx / d * 0.48 * dpr; a.vy += dy / d * 0.48 * dpr; }
+        }
+        a.vx += (W * 0.5 - a.x) * 0.0002; a.vy += (H * 0.5 - a.y) * 0.0002;
+        for (let j = i + 1; j < magnets.length; j++) {
+          const b = magnets[j], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) + 0.01, mn = a.r + b.r;
+          if (d < mn * 4.8 && d > mn) {
+            const f = (a.pol !== b.pol ? 1 : -0.45) * 44 * dpr / (d * d + 40);
+            a.vx += dx / d * f; a.vy += dy / d * f; b.vx -= dx / d * f; b.vy -= dy / d * f;
+            if (a.pol !== b.pol) {
+              const al = (1 - d / (mn * 4.8)) * 0.35;
+              ctx.strokeStyle = `rgba(170,210,255,${al})`; ctx.lineWidth = 1.2 * dpr;
+              ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+            }
+          } else if (d <= mn) {
+            const ov = (mn - d) * 0.5, nx = dx / d, ny = dy / d;
+            a.x -= nx * ov; a.y -= ny * ov; b.x += nx * ov; b.y += ny * ov;
+            const rvx = b.vx - a.vx, rvy = b.vy - a.vy, imp = rvx * nx + rvy * ny;
+            if (imp < -1.1 * dpr && a.clackCD === 0) {
+              playClick((a.x / W) * 2 - 1, 'mag', 0.85 + Math.random() * 0.35);
+              sparks.push({ x: (a.x + b.x) * 0.5, y: (a.y + b.y) * 0.5, r: 2 * dpr, maxR: 22 * dpr, a: 1 });
+              a.clackCD = 12; b.clackCD = 12;
+            }
+            if (imp < 0) { a.vx += nx * imp * 0.65; a.vy += ny * imp * 0.65; b.vx -= nx * imp * 0.65; b.vy -= ny * imp * 0.65; }
+          }
+        }
+        a.vx *= 0.985; a.vy *= 0.985; a.x += a.vx; a.y += a.vy;
+        if (a.x < a.r) { a.x = a.r; a.vx *= -0.7; } else if (a.x > W - a.r) { a.x = W - a.r; a.vx *= -0.7; }
+        if (a.y < a.r) { a.y = a.r; a.vy *= -0.7; } else if (a.y > H - a.r) { a.y = H - a.r; a.vy *= -0.7; }
+      }
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const sp = sparks[i]; sp.r += (sp.maxR - sp.r) * 0.25; sp.a *= 0.82;
+        if (sp.a < 0.03) { sparks.splice(i, 1); continue; }
+        ctx.strokeStyle = `rgba(255,235,195,${sp.a})`; ctx.lineWidth = 2 * dpr * sp.a;
+        ctx.beginPath(); ctx.arc(sp.x, sp.y, sp.r, 0, TAU); ctx.stroke();
+      }
+      ctx.restore();
+
+      // Mirror-polished chrome & rose-gold spheres
+      for (let i = 0; i < magnets.length; i++) {
+        const a = magnets[i];
+        const g = ctx.createRadialGradient(a.x - a.r * 0.36, a.y - a.r * 0.36, a.r * 0.08, a.x, a.y, a.r);
+        g.addColorStop(0, '#ffffff');
+        g.addColorStop(0.35, a.pol > 0 ? '#a8ccff' : '#f4beaa');
+        g.addColorStop(0.75, a.pol > 0 ? '#364d74' : '#78424d');
+        g.addColorStop(1, '#10141f');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(a.x, a.y, a.r, 0, TAU); ctx.fill();
+        ctx.strokeStyle = a.pol > 0 ? 'rgba(180,220,255,0.45)' : 'rgba(255,205,180,0.45)';
+        ctx.lineWidth = 1 * dpr; ctx.stroke();
+      }
+    }
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

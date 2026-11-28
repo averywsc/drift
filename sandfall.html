@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="drift-bridge.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sandfall</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #05050b; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; }
+  h1 { position: fixed; top: 20px; left: 24px; margin: 0; color: #f6e7cc; font: 300 1.8rem/1 Georgia, serif; pointer-events: none; }
+  nav#n { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; }
+</style>
+<link rel="stylesheet" href="drift-bridge.css">
+</head>
+<body>
+<canvas id="c" aria-label="Luminous falling sand and mineral sandbox"></canvas>
+<h1>Sandfall</h1>
+<nav id="n" aria-label="Material"></nav>
+<script>
+(() => {
+  'use strict';
+  const cv = document.getElementById('c'), out = cv.getContext('2d');
+  const sim = document.createElement('canvas'), sctx = sim.getContext('2d');
+  const bloom = document.createElement('canvas'), bctx = bloom.getContext('2d');
+
+  const MATS = [
+    { id: 1, name: 'Gold',  cols: [[246,198,118],[232,176,96],[255,216,144],[214,156,80]] },
+    { id: 2, name: 'Rose',  cols: [[228,132,148],[205,108,128],[245,160,172],[184,92,114]] },
+    { id: 3, name: 'Water', cols: [[58,186,245],[44,162,232],[96,214,255],[38,142,216]] },
+    { id: 4, name: 'Ember', cols: [[255,134,54],[255,94,36],[255,186,88],[226,64,28]] },
+    { id: 5, name: 'Salt',  cols: [[244,242,238],[228,230,236],[255,253,250],[210,214,224]] },
+    { id: 6, name: 'Stone', cols: [[72,76,94],[60,64,80],[86,90,110],[50,54,68]] },
+    { id: 0, name: 'Erase', cols: [[0,0,0]] }
+  ];
+  let curMat = 1, brush = 6;
+  const nav = document.getElementById('n');
+  const btns = MATS.map((m, i) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = m.name;
+    if (i === 0) b.className = 'on';
+    b.onclick = () => { curMat = m.id; btns.forEach(x => x.classList.remove('on')); b.classList.add('on'); };
+    nav.appendChild(b); return b;
+  });
+  const clrBtn = document.createElement('button');
+  clrBtn.type = 'button'; clrBtn.textContent = 'Clear';
+  clrBtn.onclick = () => { if (grid) { grid.fill(0); colIdx.fill(0); } };
+  nav.appendChild(clrBtn);
+
+  // Pure ASMR sand, water trickle & ember sizzle foley (zero music)
+  let AC = null, sandGain = null, sandFilt = null, waterGain = null, waterFilt = null, grainTick = 0;
+  const wakeAudio = () => {
+    if (AC) { if (AC.state === 'suspended') AC.resume().catch(() => {}); return; }
+    const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
+    AC = new A();
+    const len = AC.sampleRate * 2;
+    const nbuf = AC.createBuffer(1, len, AC.sampleRate);
+    const d = nbuf.getChannelData(0);
+    let b0 = 0, b1 = 0, b2 = 0;
+    for (let i = 0; i < len; i++) {
+      const w = Math.random() * 2 - 1;
+      b0 = 0.997 * b0 + w * 0.029; b1 = 0.985 * b1 + w * 0.032; b2 = 0.95 * b2 + w * 0.048;
+      d[i] = (b0 + b1 + b2 + w * 0.24) * 0.45;
+    }
+    const src1 = AC.createBufferSource(); src1.buffer = nbuf; src1.loop = true;
+    sandFilt = AC.createBiquadFilter(); sandFilt.type = 'bandpass'; sandFilt.frequency.value = 3400; sandFilt.Q.value = 0.85;
+    sandGain = AC.createGain(); sandGain.gain.value = 0;
+    src1.connect(sandFilt); sandFilt.connect(sandGain); sandGain.connect(AC.destination); src1.start();
+
+    const src2 = AC.createBufferSource(); src2.buffer = nbuf; src2.loop = true;
+    waterFilt = AC.createBiquadFilter(); waterFilt.type = 'bandpass'; waterFilt.frequency.value = 950; waterFilt.Q.value = 1.8;
+    waterGain = AC.createGain(); waterGain.gain.value = 0;
+    src2.connect(waterFilt); waterFilt.connect(waterGain); waterGain.connect(AC.destination); src2.start();
+  };
+  const grainCrackle = (pan, bright) => {
+    if (!AC || AC.state !== 'running') return;
+    const now = AC.currentTime;
+    const buf = AC.createBuffer(1, 200, AC.sampleRate);
+    const ch = buf.getChannelData(0);
+    for (let i = 0; i < ch.length; i++) ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / ch.length, 3.2);
+    const s = AC.createBufferSource(); s.buffer = buf;
+    const f = AC.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = bright ? 4400 : 2500;
+    const g = AC.createGain(); g.gain.value = 0.045;
+    s.connect(f); f.connect(g);
+    if (AC.createStereoPanner) { const p = AC.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); g.connect(p); p.connect(AC.destination); }
+    else g.connect(AC.destination);
+    s.start(now);
+  };
+
+  let W = 0, H = 0, gw = 0, gh = 0, grid = null, colIdx = null, img = null, px = null;
+  const stars = [], scale = 2.5;
+  const init = () => {
+    const dpr = Math.min(2, devicePixelRatio || 1);
+    W = cv.width = Math.round(innerWidth * dpr);
+    H = cv.height = Math.round(innerHeight * dpr);
+    gw = Math.max(110, Math.floor(innerWidth / scale));
+    gh = Math.max(80, Math.floor(innerHeight / scale));
+    sim.width = gw; sim.height = gh;
+    bloom.width = Math.max(40, Math.ceil(gw / 3));
+    bloom.height = Math.max(30, Math.ceil(gh / 3));
+    grid = new Uint8Array(gw * gh);
+    colIdx = new Uint8Array(gw * gh);
+    img = sctx.createImageData(gw, gh);
+    px = img.data;
+    stars.length = 0;
+    for (let i = 0; i < 65; i++) stars.push({ x: Math.random() * W, y: Math.random() * H * 0.65, r: (0.6 + Math.random() * 1.4) * dpr, ph: Math.random() * 6.28 });
+    // Sculpted layered twilight desert dunes
+    for (let x = 0; x < gw; x++) {
+      const h1 = Math.floor(gh * (0.16 + 0.09 * Math.sin(x * 0.024 + 0.5) + 0.04 * Math.cos(x * 0.065)));
+      const h2 = Math.floor(h1 * 0.45);
+      for (let y = gh - h1; y < gh; y++) {
+        const i = y * gw + x;
+        grid[i] = y > gh - h2 ? 2 : 1;
+        colIdx[i] = ((x * 5 + y * 11) & 3);
+      }
+    }
+  };
+  init();
+  addEventListener('resize', init);
+
+  const ptr = { x: gw / 2, y: gh / 3, down: false };
+  const setPtr = e => {
+    const r = cv.getBoundingClientRect();
+    ptr.x = Math.floor((e.clientX - r.left) / r.width * gw);
+    ptr.y = Math.floor((e.clientY - r.top) / r.height * gh);
+  };
+  cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); setPtr(e); ptr.down = true; wakeAudio(); });
+  cv.addEventListener('pointermove', e => { setPtr(e); });
+  ['pointerup', 'pointercancel'].forEach(ev => cv.addEventListener(ev, () => { ptr.down = false; }));
+
+  const colorMap = [null];
+  MATS.forEach(m => { if (m.id) colorMap[m.id] = m.cols; });
+
+  const paint = (cx0, cy0, mat, rad) => {
+    for (let dy = -rad; dy <= rad; dy++) {
+      for (let dx = -rad; dx <= rad; dx++) {
+        if (dx * dx + dy * dy > rad * rad) continue;
+        if (mat !== 6 && mat !== 0 && Math.random() < 0.4) continue;
+        const x = cx0 + dx, y = cy0 + dy;
+        if (x < 0 || x >= gw || y < 0 || y >= gh) continue;
+        const i = y * gw + x;
+        if (mat === 0 || grid[i] === 0 || mat === 6) {
+          grid[i] = mat;
+          colIdx[i] = (Math.random() * 4) | 0;
+        }
+      }
+    }
+  };
+
+  let tick = 0;
+  const step = () => {
+    tick++;
+    if (ptr.down) {
+      paint(ptr.x, ptr.y, curMat, curMat === 0 ? 11 : brush);
+    } else if (tick % 2 === 0 && tick < 300) {
+      paint(Math.floor(gw * 0.5 + Math.sin(tick * 0.035) * gw * 0.16), 8, tick < 160 ? 1 : 2, 3);
+    }
+
+    let sandMoves = 0, waterMoves = 0;
+    const leftFirst = (tick & 1) === 0;
+    for (let y = gh - 2; y >= 0; y--) {
+      for (let xi = 0; xi < gw; xi++) {
+        const x = leftFirst ? xi : (gw - 1 - xi);
+        const i = y * gw + x, m = grid[i];
+        if (m === 0 || m === 6) continue;
+        const below = i + gw;
+        if (m === 1 || m === 2 || m === 4 || m === 5) {
+          if (grid[below] === 0 || (grid[below] === 3 && Math.random() < 0.55)) {
+            if (m === 4 && grid[below] === 3) { grid[below] = 6; grid[i] = 0; sandMoves += 2; continue; }
+            const tmp = grid[below], tc = colIdx[below];
+            grid[below] = m; colIdx[below] = colIdx[i]; grid[i] = tmp; colIdx[i] = tc;
+            sandMoves++; continue;
+          }
+          const dir = Math.random() < 0.5 ? -1 : 1;
+          const x1 = x + dir, x2 = x - dir;
+          if (x1 >= 0 && x1 < gw && (grid[below + dir] === 0 || grid[below + dir] === 3)) {
+            const b1 = below + dir, tmp = grid[b1], tc = colIdx[b1];
+            grid[b1] = m; colIdx[b1] = colIdx[i]; grid[i] = tmp; colIdx[i] = tc; sandMoves++;
+          } else if (x2 >= 0 && x2 < gw && (grid[below - dir] === 0 || grid[below - dir] === 3)) {
+            const b2 = below - dir, tmp = grid[b2], tc = colIdx[b2];
+            grid[b2] = m; colIdx[b2] = colIdx[i]; grid[i] = tmp; colIdx[i] = tc; sandMoves++;
+          }
+        } else if (m === 3) {
+          if (grid[below] === 0) {
+            grid[below] = 3; colIdx[below] = colIdx[i]; grid[i] = 0; waterMoves++; continue;
+          }
+          const dir = Math.random() < 0.5 ? -1 : 1;
+          const x1 = x + dir, x2 = x - dir;
+          if (x1 >= 0 && x1 < gw && grid[below + dir] === 0) {
+            grid[below + dir] = 3; colIdx[below + dir] = colIdx[i]; grid[i] = 0; waterMoves++;
+          } else if (x2 >= 0 && x2 < gw && grid[below - dir] === 0) {
+            grid[below - dir] = 3; colIdx[below - dir] = colIdx[i]; grid[i] = 0; waterMoves++;
+          } else {
+            for (let stepX = 1; stepX <= 4; stepX++) {
+              const nx = x + dir * stepX;
+              if (nx < 0 || nx >= gw) break;
+              if (grid[y * gw + nx] === 0) {
+                grid[y * gw + nx] = 3; colIdx[y * gw + nx] = colIdx[i]; grid[i] = 0; waterMoves++; break;
+              } else if (grid[y * gw + nx] !== 3) break;
+            }
+          }
+        }
+      }
+    }
+
+    if (AC && AC.state === 'running') {
+      const now = AC.currentTime;
+      sandGain.gain.setTargetAtTime(Math.min(0.24, sandMoves / 1100 * 0.22), now, 0.08);
+      sandFilt.frequency.setTargetAtTime(2400 + Math.min(2600, sandMoves * 2.8), now, 0.1);
+      waterGain.gain.setTargetAtTime(Math.min(0.18, waterMoves / 900 * 0.16), now, 0.1);
+      waterFilt.frequency.setTargetAtTime(720 + Math.min(1100, waterMoves * 2), now, 0.12);
+      if (sandMoves > 28 && ++grainTick % 4 === 0) grainCrackle((ptr.x / gw) * 2 - 1, curMat === 5 || curMat === 4);
+    }
+
+    // Render with directional rim lighting & stratified depth shading
+    px.fill(0);
+    for (let y = 0; y < gh; y++) {
+      const row = y * gw;
+      for (let x = 0; x < gw; x++) {
+        const i = row + x, m = grid[i];
+        if (m === 0) continue;
+        const p4 = i * 4, c = colorMap[m][colIdx[i] & 3];
+        const topAir = y > 0 && grid[i - gw] === 0;
+        const leftAir = x > 0 && grid[i - 1] === 0;
+        const deep = y > 4 && grid[i - gw * 4] !== 0;
+        let lit = topAir ? 1.24 : leftAir ? 1.12 : deep ? 0.78 : 0.96;
+        if (m === 4) lit *= 1.18 + 0.15 * Math.sin(tick * 0.15 + x * 0.3 + y * 0.2);
+        const sh = ((m === 3 || m === 1 || m === 5) && ((x * 7 + y * 13 + tick) & 31) === 0) ? 28 : 0;
+        px[p4] = Math.min(255, c[0] * lit + sh);
+        px[p4 + 1] = Math.min(255, c[1] * lit + sh);
+        px[p4 + 2] = Math.min(255, c[2] * lit + sh);
+        px[p4 + 3] = 255;
+      }
+    }
+    sctx.putImageData(img, 0, 0);
+
+    // Compose majestic twilight desert backdrop + soft stars + velvety dunes + ethereal bloom
+    const sky = out.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, '#04050e'); sky.addColorStop(0.55, '#0c0a1a'); sky.addColorStop(1, '#1b111a');
+    out.fillStyle = sky; out.fillRect(0, 0, W, H);
+    // warm horizon aura
+    const hz = out.createRadialGradient(W * 0.5, H * 0.85, 0, W * 0.5, H * 0.85, W * 0.65);
+    hz.addColorStop(0, 'rgba(235,148,88,0.14)'); hz.addColorStop(1, 'rgba(0,0,0,0)');
+    out.fillStyle = hz; out.fillRect(0, 0, W, H);
+    // faint desert stars
+    for (let i = 0; i < stars.length; i++) {
+      const st = stars[i], a = 0.22 + 0.35 * (0.5 + 0.5 * Math.sin(tick * 0.03 + st.ph));
+      out.fillStyle = `rgba(255,244,225,${a})`;
+      out.beginPath(); out.arc(st.x, st.y, st.r, 0, Math.PI * 2); out.fill();
+    }
+    out.imageSmoothingEnabled = true;
+    out.drawImage(sim, 0, 0, W, H);
+    // soft bloom pass
+    bctx.clearRect(0, 0, bloom.width, bloom.height);
+    bctx.drawImage(sim, 0, 0, bloom.width, bloom.height);
+    out.save();
+    out.globalCompositeOperation = 'lighter';
+    out.globalAlpha = 0.32;
+    out.drawImage(bloom, 0, 0, W, H);
+    out.restore();
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+})();
+</script>
+</body>
+</html>

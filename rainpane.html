@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="drift-bridge.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rainpane</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #04060d; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; }
+  h1 { position: fixed; top: 20px; left: 24px; margin: 0; color: #e2eeff; font: 300 1.8rem/1 Georgia, serif; pointer-events: none; }
+  nav#n { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; }
+</style>
+<link rel="stylesheet" href="drift-bridge.css">
+</head>
+<body>
+<canvas id="c" aria-label="Cinematic rainy glass window with luminous bokeh and merging droplets"></canvas>
+<h1>Rainpane</h1>
+<nav id="n" aria-label="Weather"></nav>
+<script>
+(() => {
+  'use strict';
+  const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+  const fog = document.createElement('canvas'), fctx = fog.getContext('2d');
+  const TAU = Math.PI * 2;
+  const MODES = ['Mist', 'Downpour', 'Glass Tap'];
+  let mode = 0;
+  const nav = document.getElementById('n');
+  const btns = MODES.map((nm, i) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = nm;
+    if (i === 0) b.className = 'on';
+    b.onclick = () => { mode = i; btns.forEach(x => x.classList.remove('on')); b.classList.add('on'); };
+    nav.appendChild(b); return b;
+  });
+
+  // Pure ASMR Rain on Window, Droplet Taps & Soft Wipe Foley (zero music)
+  let AC = null, rainGain = null, wipeGain = null, tapBuf = null;
+  const wakeAudio = () => {
+    if (AC) { if (AC.state === 'suspended') AC.resume().catch(() => {}); return; }
+    const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
+    AC = new A();
+    const len = AC.sampleRate * 2;
+    const nbuf = AC.createBuffer(2, len, AC.sampleRate);
+    for (let ch = 0; ch < 2; ch++) {
+      const d = nbuf.getChannelData(ch);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * 0.5;
+    }
+    const rsrc = AC.createBufferSource(); rsrc.buffer = nbuf; rsrc.loop = true;
+    const rf = AC.createBiquadFilter(); rf.type = 'bandpass'; rf.frequency.value = 3100; rf.Q.value = 0.55;
+    rainGain = AC.createGain(); rainGain.gain.value = 0.065;
+    rsrc.connect(rf); rf.connect(rainGain); rainGain.connect(AC.destination); rsrc.start();
+
+    const wsrc = AC.createBufferSource(); wsrc.buffer = nbuf; wsrc.loop = true;
+    const wf = AC.createBiquadFilter(); wf.type = 'bandpass'; wf.frequency.value = 1350; wf.Q.value = 2.1;
+    wipeGain = AC.createGain(); wipeGain.gain.value = 0;
+    wsrc.connect(wf); wf.connect(wipeGain); wipeGain.connect(AC.destination); wsrc.start();
+
+    tapBuf = AC.createBuffer(1, 340, AC.sampleRate);
+    const td = tapBuf.getChannelData(0);
+    for (let i = 0; i < td.length; i++) td[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / td.length, 5.2);
+  };
+  const glassTap = (pan, big) => {
+    if (!AC || AC.state !== 'running') return;
+    const now = AC.currentTime;
+    const s = AC.createBufferSource(); s.buffer = tapBuf;
+    const f = AC.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = big ? 1550 + Math.random() * 650 : 3500 + Math.random() * 1400; f.Q.value = 3.2;
+    const g = AC.createGain(); g.gain.value = big ? 0.15 : 0.055;
+    s.connect(f); f.connect(g);
+    if (AC.createStereoPanner) { const p = AC.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); g.connect(p); p.connect(AC.destination); }
+    else g.connect(AC.destination);
+    s.start(now);
+  };
+
+  let W = 0, H = 0, dpr = 1;
+  const bokeh = [], drops = [], micro = [];
+  const resize = () => {
+    dpr = Math.min(2, devicePixelRatio || 1);
+    W = cv.width = fog.width = Math.round(innerWidth * dpr);
+    H = cv.height = fog.height = Math.round(innerHeight * dpr);
+    bokeh.length = 0;
+    const cols = ['#ffb870', '#5cc4ff', '#ff6e9c', '#ffe294', '#56f2d4', '#b88cff', '#ff9268'];
+    for (let i = 0; i < 44; i++) {
+      bokeh.push({ x: Math.random() * W, y: Math.random() * H, r: (24 + Math.random() * 88) * dpr, c: cols[i % cols.length], ph: Math.random() * TAU, sp: 0.4 + Math.random() * 0.8 });
+    }
+    fctx.fillStyle = 'rgba(10,16,30,0.72)';
+    fctx.fillRect(0, 0, W, H);
+  };
+  resize();
+  addEventListener('resize', resize);
+
+  const wipeFog = (x, y, rad) => {
+    fctx.save();
+    fctx.globalCompositeOperation = 'destination-out';
+    const g = fctx.createRadialGradient(x, y, rad * 0.18, x, y, rad);
+    g.addColorStop(0, 'rgba(0,0,0,0.88)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    fctx.fillStyle = g; fctx.beginPath(); fctx.arc(x, y, rad, 0, TAU); fctx.fill();
+    fctx.restore();
+  };
+
+  const ptr = { x: 0, y: 0, down: false, spd: 0 };
+  const getPos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * dpr, (e.clientY - r.top) * dpr]; };
+  cv.addEventListener('pointerdown', e => {
+    cv.setPointerCapture(e.pointerId);
+    const [x, y] = getPos(e);
+    ptr.x = x; ptr.y = y; ptr.down = true; wakeAudio();
+    wipeFog(x, y, 42 * dpr);
+    drops.push({ x, y, r: (5.5 + Math.random() * 5) * dpr, vy: 0.45 * dpr, warm: Math.random() < 0.5 });
+    glassTap((x / W) * 2 - 1, true);
+  });
+  cv.addEventListener('pointermove', e => {
+    const [x, y] = getPos(e);
+    if (ptr.down) {
+      ptr.spd = Math.hypot(x - ptr.x, y - ptr.y);
+      wipeFog(x, y, (mode === 0 ? 48 : 28) * dpr);
+      if (Math.random() < 0.35) drops.push({ x: x + (Math.random() - 0.5) * 18 * dpr, y, r: (2.6 + Math.random() * 3.8) * dpr, vy: 0.25 * dpr, warm: Math.random() < 0.5 });
+    }
+    ptr.x = x; ptr.y = y;
+  });
+  ['pointerup', 'pointercancel'].forEach(ev => cv.addEventListener(ev, () => { ptr.down = false; ptr.spd = 0; }));
+
+  let t = 0;
+  const frame = () => {
+    t += 0.016;
+    if (Math.random() < (mode === 0 ? 0.34 : 0.14)) {
+      fctx.fillStyle = 'rgba(10,16,30,0.012)'; fctx.fillRect(0, 0, W, H);
+    }
+    const rate = mode === 1 ? 0.58 : mode === 2 ? 0.2 : 0.32;
+    if (Math.random() < rate && drops.length < 190) {
+      const rx = Math.random() * W, ry = Math.random() * H * 0.85, rr = (2.4 + Math.random() * 4.8) * dpr;
+      drops.push({ x: rx, y: ry, r: rr, vy: 0, warm: Math.random() < 0.5 });
+      if (Math.random() < 0.36) glassTap((rx / W) * 2 - 1, rr > 5.2 * dpr);
+    }
+
+    for (let i = drops.length - 1; i >= 0; i--) {
+      const d = drops[i];
+      if (d.r > 4.2 * dpr) {
+        d.vy = Math.min(5.8 * dpr, d.vy + 0.045 * (d.r / (4 * dpr)));
+        d.y += d.vy;
+        d.x += Math.sin(d.y * 0.018 + i) * 0.38 * dpr;
+        wipeFog(d.x, d.y, d.r * 1.45);
+        if (Math.random() < 0.32 && micro.length < 220) {
+          micro.push({ x: d.x + (Math.random() - 0.5) * d.r * 0.6, y: d.y - d.r * 0.8, r: (1 + Math.random() * 1.8) * dpr, a: 0.75 });
+        }
+      } else if (Math.random() < 0.016) {
+        d.r += 0.36 * dpr;
+      }
+      for (let j = i - 1; j >= 0; j--) {
+        const o = drops[j];
+        if (Math.hypot(o.x - d.x, o.y - d.y) < (d.r + o.r) * 0.86) {
+          o.r = Math.min(12 * dpr, Math.hypot(o.r, d.r));
+          o.vy = Math.max(o.vy, d.vy);
+          drops.splice(i, 1); break;
+        }
+      }
+      if (drops[i] && drops[i].y > H + 24) drops.splice(i, 1);
+    }
+
+    if (AC && AC.state === 'running') {
+      const now = AC.currentTime;
+      rainGain.gain.setTargetAtTime(mode === 1 ? 0.13 : mode === 2 ? 0.035 : 0.075, now, 0.25);
+      wipeGain.gain.setTargetAtTime(ptr.down ? Math.min(0.11, ptr.spd * 0.004) : 0, now, 0.06);
+      ptr.spd *= 0.8;
+    }
+
+    // Lush midnight rain cityscape gradient + warm/cool bokeh
+    const bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, '#040610'); bg.addColorStop(0.55, '#090d1c'); bg.addColorStop(1, '#120e1b');
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < bokeh.length; i++) {
+      const b = bokeh[i], al = 0.22 + 0.1 * Math.sin(t * b.sp + b.ph);
+      const g = ctx.createRadialGradient(b.x, b.y, b.r * 0.12, b.x, b.y, b.r);
+      g.addColorStop(0, b.c + '55'); g.addColorStop(0.68, b.c + '28'); g.addColorStop(0.92, b.c + '12'); g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.globalAlpha = al * 2.3; ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, TAU); ctx.fill();
+    }
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+    ctx.drawImage(fog, 0, 0);
+
+    // Trailing micro-beads left by sliding raindrops
+    for (let i = micro.length - 1; i >= 0; i--) {
+      const m = micro[i]; m.a -= 0.0022;
+      if (m.a <= 0.02) { micro.splice(i, 1); continue; }
+      ctx.fillStyle = `rgba(215,235,255,${m.a * 0.55})`;
+      ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, TAU); ctx.fill();
+    }
+
+    // Refractive convex lens raindrops (dark rim shadow + bottom internal caustic + crisp top specular)
+    for (let i = 0; i < drops.length; i++) {
+      const d = drops[i], rx = d.r * 0.86, ry = d.r * 1.18;
+      // Soft shadow beneath droplet
+      ctx.fillStyle = 'rgba(0,0,0,0.34)';
+      ctx.beginPath(); ctx.ellipse(d.x + 1.5 * dpr, d.y + 2.5 * dpr, rx * 1.05, ry * 1.05, 0, 0, TAU); ctx.fill();
+      // Internal refracted caustic glow at bottom of lens
+      const g = ctx.createRadialGradient(d.x, d.y + ry * 0.32, rx * 0.08, d.x, d.y, ry);
+      g.addColorStop(0, d.warm ? 'rgba(255,215,155,0.68)' : 'rgba(155,225,255,0.68)');
+      g.addColorStop(0.55, 'rgba(150,190,235,0.18)');
+      g.addColorStop(1, 'rgba(12,24,46,0.58)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.ellipse(d.x, d.y, rx, ry, 0, 0, TAU); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.lineWidth = 0.8 * dpr; ctx.stroke();
+      // Crisp top-left glass specular glint
+      ctx.fillStyle = 'rgba(255,255,255,0.82)';
+      ctx.beginPath(); ctx.ellipse(d.x - rx * 0.32, d.y - ry * 0.35, rx * 0.24, ry * 0.14, -0.5, 0, TAU); ctx.fill();
+    }
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

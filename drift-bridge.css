@@ -250,3 +250,47 @@ html.drift-embed .ui.bar:empty,
 html.drift-embed nav:empty {
   display: none !important;
 }
+
+/* Mobile polish: compact single-row sub-dock and non-overlapping top-right Kinetic pill */
+@media (max-width: 600px) {
+  html.drift-embed nav#n,
+  html.drift-embed nav#moods,
+  html.drift-embed .ui.bar,
+  html.drift-embed .bar,
+  html.drift-embed .transport {
+    bottom: calc(60px + env(safe-area-inset-bottom, 0px)) !important;
+    max-width: calc(100vw - 16px) !important;
+    padding: 4px 7px !important;
+    gap: 2px !important;
+    opacity: 0.68 !important;
+  }
+  html.drift-embed nav#n button,
+  html.drift-embed nav#moods button,
+  html.drift-embed .md button,
+  html.drift-embed .bar .txt {
+    padding: 5px 9px !important;
+    font-size: 0.72rem !important;
+  }
+  html.drift-embed .topbar {
+    top: calc(10px + env(safe-area-inset-top, 0px)) !important;
+    right: max(10px, env(safe-area-inset-right, 0px)) !important;
+    padding: 3px 5px !important;
+    gap: 3px !important;
+    max-width: 42vw !important;
+  }
+  html.drift-embed .topbar .sq-btn span,
+  html.drift-embed .topbar .mode-idx {
+    display: none !important;
+  }
+  html.drift-embed .topbar .mode-name {
+    max-width: 22vw !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+    font-size: 0.74rem !important;
+  }
+  html.drift-embed .transport .tbtn {
+    width: 30px !important;
+    height: 30px !important;
+  }
+}

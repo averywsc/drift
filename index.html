@@ -34,12 +34,12 @@ canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; c
 @keyframes breathe { from { opacity: 0.8; } to { opacity: 1; } }
 
 /* ---------- title ---------- */
-.title { position: fixed; top: calc(18px + env(safe-area-inset-top, 0px)); left: max(22px, env(safe-area-inset-left, 0px)); z-index: 12; pointer-events: none; font: italic 600 1.9rem/1.05 var(--head); text-shadow: 0 2px 24px rgba(0, 0, 0, 0.72); animation: rise 1.2s var(--ease) 0.1s backwards; transition: opacity 0.45s var(--ease), transform 0.55s var(--ease), color 0.4s; }
+.title { position: fixed; top: calc(18px + env(safe-area-inset-top, 0px)); left: max(22px, env(safe-area-inset-left, 0px)); z-index: 12; pointer-events: none; font: italic 600 1.9rem/1.05 var(--head); text-shadow: 0 2px 24px rgba(0, 0, 0, 0.72); animation: rise 1.2s var(--ease) 0.1s backwards; transition: opacity 0.45s var(--ease), transform 0.55s var(--ease), color 0.4s; max-width: calc(100vw - 44px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .title.swap { opacity: 0; transform: translateY(6px); }
 body.hide .title { opacity: 0; }
 @keyframes rise { from { opacity: 0; transform: translateY(12px); filter: blur(8px); } }
 
-@media (max-width: 520px) { .tune { grid-template-columns: minmax(0, 1fr); } .title { font-size: 1.45rem; } }
+@media (max-width: 600px) { .tune { grid-template-columns: minmax(0, 1fr); } .title { top: calc(14px + env(safe-area-inset-top, 0px)); left: max(16px, env(safe-area-inset-left, 0px)); max-width: 56vw; font-size: clamp(1.15rem, 5vw, 1.55rem) !important; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 #ink{position:fixed;inset:0;width:100%;height:100%;display:none}
 #worldFrame{position:fixed;inset:0;width:100%;height:100%;border:0;display:none;z-index:1;background:#000;opacity:0;transition:opacity 0.55s var(--ease)}
@@ -58,8 +58,8 @@ body.fx #fx{display:block;animation:fxin .8s var(--ease)}
 @keyframes fxin{from{opacity:0;transform:scale(1.04)}}
 body.fx #cv,body.fx .vig{display:none}
 body.fx .tune.lo,body.fx #modes,body.fx .lab,body.fx #clearb{display:none}
-#gal{position:fixed;inset:0;z-index:30;overflow-y:auto;padding:calc(18px + env(safe-area-inset-top,0px)) max(18px,env(safe-area-inset-right,0px)) calc(30px + env(safe-area-inset-bottom,0px)) max(18px,env(safe-area-inset-left,0px));background:rgba(4,6,12,.9);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);color:#eaf0ff;touch-action:pan-y;animation:rise .45s var(--ease) backwards}
-.gh{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;max-width:1160px;margin:0 auto 18px}
+#gal{position:fixed;inset:0;z-index:30;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 max(18px,env(safe-area-inset-right,0px)) calc(34px + env(safe-area-inset-bottom,0px)) max(18px,env(safe-area-inset-left,0px));background:rgba(4,6,12,.92);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);color:#eaf0ff;touch-action:pan-y;animation:rise .45s var(--ease) backwards}
+.gh{position:sticky;top:0;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;max-width:1160px;margin:0 auto 16px;padding:calc(16px + env(safe-area-inset-top,0px)) 0 12px;background:linear-gradient(rgba(4,6,12,.96) 72%,rgba(4,6,12,0))}
 .gh h2{margin:0;font:italic 600 1.7rem/1 var(--head)}
 .gfilt{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .gsearch{padding:8px 14px;border:1px solid rgba(255,255,255,.16);border-radius:999px;background:rgba(255,255,255,.08);color:#eaf0ff;font:400 .85rem/1 var(--ui);width:min(210px,55vw);outline:none}
@@ -131,7 +131,28 @@ body.tuneopen .sheet { opacity: 1; transform: translate(-50%, 0) scale(1); point
 .sheet input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -6.5px; border-radius: 50%; background: var(--tt, #fff); box-shadow: 0 0 0 4px rgba(127, 127, 127, 0.2), 0 2px 8px rgba(0, 0, 0, 0.4); transition: box-shadow 0.3s; }
 .sheet input[type=range]::-moz-range-thumb { width: 16px; height: 16px; border: 0; border-radius: 50%; background: var(--tt, #fff); box-shadow: 0 0 0 4px rgba(127, 127, 127, 0.2), 0 2px 8px rgba(0, 0, 0, 0.4); }
 .sheet input[type=range]:active::-webkit-slider-thumb { box-shadow: 0 0 0 9px rgba(127, 127, 127, 0.25), 0 2px 8px rgba(0, 0, 0, 0.4); }
-@media (max-width: 560px) { .dock { flex-wrap: wrap; justify-content: center; border-radius: 28px; } .sep { display: none; } .seg { max-width: calc(100vw - 40px); } .seg button { padding: 8px 11px; } .tune { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 600px) {
+  .dock { flex-wrap: nowrap; gap: 3px; padding: 4px 5px; max-width: calc(100vw - 14px); bottom: calc(10px + env(safe-area-inset-bottom, 0px)); opacity: 0.72; }
+  #prevb, #nextb { display: none; }
+  .allb { height: 34px; padding: 0 10px; font-size: 0.76rem; gap: 5px; flex: none; }
+  .seg { max-width: min(210px, 44vw); }
+  .seg button { padding: 7px 10px; font-size: 0.76rem; }
+  .ib { width: 34px; height: 34px; flex: none; }
+  .sw { width: 15px; height: 15px; margin: 0 3px; }
+  .sep { height: 14px; }
+  .sheet { width: calc(100vw - 18px); max-height: 68dvh; padding: 16px 16px 14px; border-radius: 22px; }
+  .pill { padding: 10px 14px; }
+  .tune { grid-template-columns: minmax(0, 1fr); }
+  #gal { padding: 0 12px calc(28px + env(safe-area-inset-bottom, 0px)); }
+  .gh { gap: 8px; padding: calc(12px + env(safe-area-inset-top, 0px)) 0 10px; }
+  .gh h2 { font-size: 1.35rem; }
+  .gfilt { width: 100%; order: 3; }
+  .gsearch { flex: 1 1 100%; width: 100%; font-size: 16px; padding: 9px 14px; }
+  .gfilt .pill { flex: 1; text-align: center; padding: 8px 10px; font-size: 0.78rem; }
+  .gg { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .card { border-radius: 14px; }
+  .card span { padding: 24px 10px 9px; font-size: 0.88rem !important; }
+}
 </style>
 </head>
 <body>
@@ -1196,19 +1217,19 @@ body.tuneopen .sheet { opacity: 1; transform: translate(-50%, 0) scale(1); point
   fxc.addEventListener('pointerleave', () => { if (!fp.down) fp.in = false; });
   addEventListener('resize', () => { if (S.view === 'fx') fxStart(); });
 
-  // 106 connected modes: 46 world modes + 35 Kinetic physics sims + 25 Drift modes
+  // connected modes: 19 distinct worlds + 35 Kinetic physics sims + 35 Drift modes (89 total; no color-variant clutter)
   const WORLD_FAMILIES = [
     ['deepfold',       'Deepfold',       'index%20-%20Copy.html',          ['Lattice', 'Mandala', 'Gyroid', 'Nebula', 'Bulb']],
     ['limb',           'Limb',           'Limb.html',                      ['Terra', 'Glacier', 'Cinder', 'Jovian', 'Ringed']],
-    ['event-horizon',  'Event Horizon',  'Event%20Horizon.html',           ['Nebula', 'Solar', 'Aurora', 'Quasar']],
-    ['firefly-hollow', 'Firefly Hollow', 'Firefly%20Hollow%20(1).html',    ['Emerald', 'Amber', 'Violet', 'Azure']],
-    ['last-embers',    'Last Embers',    'Last%20Embers.html',             ['Ember', 'Spirit', 'Verdant', 'Violet']],
-    ['slow-fire',      'Slow Fire',      'slow-fire%20(1).html',           ['Ember', 'Tide', 'Dusk', 'Moss']],
-    ['austral',        'Austral',        'index%20-%20Copy%20(2).html',    ['Veil', 'Corona', 'Glacier', 'Storm']],
-    ['perihelion',     'Perihelion',     'Perihelion.html',                ['Ember', 'Cobalt', 'Verdant', 'Violet']],
-    ['filament',       'Filament',       'filament-v2.html',               ['Ember', 'Tide', 'Moss', 'Dusk']],
-    ['sandsong',       'Sandsong',       'sandsong-plate-v3.html',         ['Brass', 'Salt', 'Rust', 'Indigo']],
-    ['slick',          'slick',          'slick.html',                     ['Opal', 'Petrol', 'Ember', 'Pearl']]
+    ['event-horizon',  'Event Horizon',  'Event%20Horizon.html',           ['Nebula']],
+    ['firefly-hollow', 'Firefly Hollow', 'Firefly%20Hollow%20(1).html',    ['Emerald']],
+    ['last-embers',    'Last Embers',    'Last%20Embers.html',             ['Ember']],
+    ['slow-fire',      'Slow Fire',      'slow-fire%20(1).html',           ['Ember']],
+    ['austral',        'Austral',        'index%20-%20Copy%20(2).html',    ['Veil']],
+    ['perihelion',     'Perihelion',     'Perihelion.html',                ['Ember']],
+    ['filament',       'Filament',       'filament-v2.html',               ['Ember']],
+    ['sandsong',       'Sandsong',       'sandsong-plate-v3.html',         ['Brass']],
+    ['slick',          'slick',          'slick.html',                     ['Opal']]
   ];
 
   const KINETIC_SIMS = [

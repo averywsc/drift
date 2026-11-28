@@ -383,14 +383,24 @@ body.tuneopen .sheet { opacity: 1; transform: translate(-50%, 0) scale(1); point
     rain: { dur: 8, bells: [0.5, 1.4], tim: 'pluck', noise: 'rain', arp: 'rand', arpRate: 0.33 }, bloom: { prog: 4, bells: [1.2, 3], tim: 'marimba', arp: 'up', arpRate: 0.4 },
     circuit: { dur: 6, prog: 1, wave: 'square', bells: [0.6, 1.6], tim: 'pluck', drums: 1, arp: 'rand', arpRate: 0.25 }, silk: { dur: 14, prog: 3, wave: 'sine', bells: [3, 9], noise: 'wind' },
     ink: { dur: 10, prog: 2, bells: [2, 5], tim: 'marimba' }, spiro: { dur: 8, prog: 4, wave: 'sine', bells: [1, 2.4], tim: 'glass', arp: 'up', arpRate: 0.33 },
-    ridges: { dur: 12, prog: 3, bells: [2.5, 6] }, stars: { dur: 11, wave: 'sine', bells: [0.8, 2.2], tim: 'glass', arp: 'rand', arpRate: 0.6 },
+    ridges: { dur: 12, prog: 3, bells: [2.5, 6] }, stars: { dur: 13, prog: 3, wave: 'sine', bells: [1.1, 3.0], tim: 'glass', arp: 'rand', arpRate: 0.72, noise: 'wind' },
     ripples: { dur: 10, prog: 2, wave: 'sine', bells: [1.5, 4], noise: 'wave' }, strings: { prog: 1, bells: [0.7, 1.8], tim: 'pluck', arp: 'down', arpRate: 0.25 },
     flowers: { prog: 4, bells: [1.3, 3.2], tim: 'marimba', arp: 'up', arpRate: 0.4 }, lissajous: { dur: 8, prog: 1, wave: 'sine', bells: [1, 2.5], tim: 'glass', arp: 'up', arpRate: 0.3 },
     tunnel: { dur: 6, prog: 1, wave: 'sawtooth', bells: [1.5, 4], drums: 1 }, moire: { dur: 10, prog: 3, wave: 'sine', bells: [2, 5], tim: 'glass' },
     lava: { dur: 12, bells: [3, 7], tim: 'marimba', noise: 'wind' }, sunburst: { dur: 8, prog: 4, bells: [1, 2.8], drums: 1 },
     pendulum: { prog: 2, wave: 'sine', bells: [0.6, 1.2], tim: 'marimba', arp: 'up', arpRate: 0.3 }, hexpulse: { dur: 6, prog: 1, wave: 'square', bells: [1, 3], tim: 'pluck', drums: 1, arp: 'rand', arpRate: 0.3 },
     matrix: { dur: 7, prog: 3, wave: 'sawtooth', bells: [0.8, 2], tim: 'pluck', drums: 1, arp: 'rand', arpRate: 0.2 }, fireworks: { dur: 7, prog: 4, bells: [1.5, 4] },
-    waves: { dur: 12, prog: 2, wave: 'sine', bells: [3, 8], tim: 'glass', noise: 'wave' }
+    waves: { dur: 12, prog: 2, wave: 'sine', bells: [3, 8], tim: 'glass', noise: 'wave' },
+    nebula: { dur: 15, prog: 3, wave: 'sine', bells: [2.2, 5.5], tim: 'glass', noise: 'wind' },
+    caustics: { dur: 12, prog: 2, wave: 'sine', bells: [1.4, 3.8], tim: 'glass', noise: 'wave', arp: 'up', arpRate: 0.65 },
+    lanterns: { dur: 11, prog: 4, wave: 'triangle', bells: [1.6, 4.2], tim: 'marimba', noise: 'wind' },
+    biolume: { dur: 13, prog: 1, wave: 'sine', bells: [1.2, 3.2], tim: 'pluck', noise: 'wave', arp: 'rand', arpRate: 0.55 },
+    eclipse: { dur: 16, prog: 3, wave: 'triangle', bells: [3.2, 7.5], tim: 'bell', noise: 'wind' },
+    rainlight: { dur: 10, prog: 2, wave: 'sine', bells: [0.9, 2.5], tim: 'pluck', noise: 'rain', arp: 'down', arpRate: 0.5 },
+    prism: { dur: 9, prog: 0, wave: 'sine', bells: [1.0, 2.6], tim: 'glass', arp: 'up', arpRate: 0.42 },
+    smoke: { dur: 14, prog: 3, wave: 'triangle', bells: [2.4, 6.2], tim: 'bell', noise: 'wind' },
+    medusae: { dur: 13, prog: 2, wave: 'sine', bells: [1.8, 4.5], tim: 'glass', noise: 'wave' },
+    tidepool: { dur: 11, prog: 4, wave: 'sine', bells: [1.3, 3.4], tim: 'marimba', noise: 'wave', arp: 'down', arpRate: 0.58 }
   };
   const style = () => Object.assign({}, D0, STY[S.view === 'ink' ? 'ink' : S.view === 'fx' ? S.fx : (S.flavor || (S.sym === 1 ? 'fluid' : 'mandala'))]);
   const TIM = { bell: { r: 2.01, type: 'sine', dec: 3.4 }, glass: { r: 3.01, type: 'sine', dec: 4.6 }, pluck: { r: 2, type: 'triangle', dec: 1.1 }, marimba: { r: 4, type: 'sine', dec: 1.5 } };
@@ -583,14 +593,52 @@ body.tuneopen .sheet { opacity: 1; transform: translate(-50%, 0) scale(1); point
 
   /* ===== more modes, and the gallery ===== */
   const lutFor = pi => { const st = PALS[pi][1].map(hex), o = []; for (let i = 0; i < 32; i++) { const f = i / 31 * (st.length - 1), k = Math.min(st.length - 2, Math.floor(f)), q = f - k, c = st[k].map((v, j) => Math.round(v + (st[k + 1][j] - v) * q)); o.push('rgb(' + c.join(',') + ')'); } return o; };
-  const FXK = ['spiro', 'ridges', 'stars', 'ripples', 'strings', 'flowers', 'lissajous', 'tunnel', 'moire', 'lava', 'sunburst', 'pendulum', 'hexpulse', 'matrix', 'fireworks', 'waves'];
-  // the four canvas modes. Each one draws a whole frame, so the same code runs full screen and in the little gallery tiles
+  const FXK = ['spiro', 'ridges', 'stars', 'ripples', 'strings', 'flowers', 'lissajous', 'tunnel', 'moire', 'lava', 'sunburst', 'pendulum', 'hexpulse', 'matrix', 'fireworks', 'waves', 'nebula', 'caustics', 'lanterns', 'biolume', 'eclipse', 'rainlight', 'prism', 'smoke', 'medusae', 'tidepool'];
+  // canvas modes. Each draws a full frame, running both full-screen and in live gallery tiles
   const makeFx = (kind, w, h, pi, small) => {
     const L = lutFor(pi), m = Math.min(w, h), cx = w / 2, cy = h / 2, st = [], rings = [];
-    let ox = cx, oy = cy, lastSp = 0, nextRand = 0, tz = 0, lt = 0;
+    let ox = cx, oy = cy, lastSp = 0, nextRand = 0, tz = 0, lt = 0, nextMeteor = 1800;
     const col = (i, a) => L[Math.max(0, Math.min(31, i | 0))].replace('rgb', 'rgba').replace(')', ',' + a + ')');
-    if (kind === 'stars') for (let i = 0; i < (small ? 26 : 80); i++) st.push({ x: Math.random() * w, y: Math.random() * h, vx: (Math.random() - 0.5) * m / 400, vy: (Math.random() - 0.5) * m / 400, c: (Math.random() * 31) | 0 });
-    const follow = q => { if (q) { ox += (q.x - ox) * 0.06; oy += (q.y - oy) * 0.06; } else { ox += (cx - ox) * 0.03; oy += (cy - oy) * 0.03; } };
+    const meteors = [], motes = [], bokeh = [], jellies = [];
+    if (kind === 'stars') {
+      const nSt = small ? 56 : 190;
+      for (let i = 0; i < nSt; i++) {
+        const z = Math.pow(Math.random(), 1.45) * 0.85 + 0.15;
+        st.push({
+          x: Math.random() * w, y: Math.random() * h,
+          vx: (Math.random() - 0.5) * m * 0.00045 * z, vy: (Math.random() - 0.5) * m * 0.00045 * z,
+          z, r: (small ? 0.5 : 0.7) + z * (small ? 1.4 : 2.3),
+          ph: Math.random() * TAU, tw: 0.0012 + Math.random() * 0.0032,
+          c: (Math.random() * 31) | 0, flare: z > 0.78 && Math.random() < 0.45
+        });
+      }
+    } else if (kind === 'nebula' || kind === 'biolume' || kind === 'lanterns' || kind === 'rainlight' || kind === 'smoke') {
+      const cnt = kind === 'lanterns' ? (small ? 16 : 44) : kind === 'rainlight' ? (small ? 24 : 64) : (small ? 36 : 120);
+      for (let i = 0; i < cnt; i++) {
+        motes.push({
+          x: Math.random() * w, y: Math.random() * h,
+          vx: (Math.random() - 0.5) * 0.4, vy: (Math.random() - 0.5) * 0.4,
+          z: 0.25 + Math.random() * 0.75, ph: Math.random() * TAU,
+          c: (Math.random() * 31) | 0, s: 0.5 + Math.random() * 1.4
+        });
+      }
+      if (kind === 'rainlight') {
+        for (let i = 0; i < (small ? 12 : 30); i++) {
+          bokeh.push({ x: Math.random() * w, y: Math.random() * h, r: m * (0.04 + Math.random() * 0.11), c: (Math.random() * 31) | 0, ph: Math.random() * TAU });
+        }
+      }
+    } else if (kind === 'medusae') {
+      const nj = small ? 4 : 9;
+      for (let i = 0; i < nj; i++) {
+        jellies.push({
+          x: w * (0.14 + 0.72 * Math.random()), y: h * (0.18 + 0.68 * Math.random()),
+          vx: (Math.random() - 0.5) * 0.3, vy: -0.2 - Math.random() * 0.35,
+          r: m * (small ? 0.08 : 0.055) * (0.7 + Math.random() * 0.75),
+          ph: Math.random() * TAU, c: (i * 4 + 4) % 31
+        });
+      }
+    }
+    const follow = q => { if (q) { ox += (q.x - ox) * 0.055; oy += (q.y - oy) * 0.055; } else { ox += (cx - ox) * 0.025; oy += (cy - oy) * 0.025; } };
     const fw = [], GL = 'ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾅ0123456789', fs = small ? 9 : Math.max(14, m / 55), ncol = Math.floor(w / fs), drops = [], spd = [];
     for (let i = 0; i < ncol; i++) { drops.push(-Math.random() * 40); spd.push(0.12 + Math.random() * 0.35); }
     return {
@@ -624,19 +672,107 @@ body.tuneopen .sheet { opacity: 1; transform: translate(-50%, 0) scale(1); point
             c.fillStyle = '#000'; c.fill(fp); c.strokeStyle = col(4 + j / rows * 24, 0.95); c.stroke(path);
           }
         } else if (kind === 'stars') {
-          c.globalCompositeOperation = 'lighter'; const D = m * 0.2;
-          st.forEach(q => {
-            q.x += q.vx; q.y += q.vy; if (q.x < 0 || q.x > w) q.vx *= -1; if (q.y < 0 || q.y > h) q.vy *= -1;
-            if (p) { const dx = p.x - q.x, dy = p.y - q.y, d = Math.hypot(dx, dy) + 1; if (d < D * 2.5) { const f = m * 0.00012 * (p.down ? -2.5 : 1); q.vx += dx / d * f; q.vy += dy / d * f; } }
-            const sp = Math.hypot(q.vx, q.vy), mx = m / 260; if (sp > mx) { q.vx *= mx / sp; q.vy *= mx / sp; }
-          });
-          c.lineWidth = small ? 0.7 : 1;
-          for (let i = 0; i < st.length; i++) for (let j = i + 1; j < st.length; j++) {
-            const a = st[i], b = st[j], d = Math.hypot(a.x - b.x, a.y - b.y);
-            if (d < D) { c.strokeStyle = col(a.c, (1 - d / D) * 0.8); c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke(); }
+          follow(p);
+          const pxOff = (ox - cx) / w, pyOff = (oy - cy) / h, s = t * 0.001, pulseA = 1 + boost * 0.45 + kick * 0.35;
+          // deep velvet night sky gradient
+          const sky = c.createRadialGradient(cx - pxOff * w * 0.12, cy - pyOff * h * 0.12, 0, cx, cy, Math.hypot(w, h) * 0.65);
+          sky.addColorStop(0, '#070b18'); sky.addColorStop(0.55, '#03050d'); sky.addColorStop(1, '#000004');
+          c.fillStyle = sky; c.fillRect(0, 0, w, h);
+          // drifting layered cosmic nebula clouds
+          c.globalCompositeOperation = 'lighter';
+          for (let nb = 0; nb < 4; nb++) {
+            const nx = cx + Math.sin(s * (0.09 + nb * 0.03) + nb * 2.1) * w * 0.26 - pxOff * w * (0.08 + nb * 0.03);
+            const ny = cy + Math.cos(s * (0.07 + nb * 0.025) + nb * 1.6) * h * 0.24 - pyOff * h * (0.08 + nb * 0.03);
+            const nr = m * (0.34 + 0.1 * Math.sin(s * 0.25 + nb));
+            const ng = c.createRadialGradient(nx, ny, 0, nx, ny, nr);
+            ng.addColorStop(0, col(4 + nb * 8, (small ? 0.12 : 0.095) * pulseA));
+            ng.addColorStop(0.5, col((10 + nb * 7) % 31, (small ? 0.05 : 0.04) * pulseA));
+            ng.addColorStop(1, 'rgba(0,0,0,0)');
+            c.fillStyle = ng; c.beginPath(); c.arc(nx, ny, nr, 0, TAU); c.fill();
           }
-          st.forEach(q => { c.fillStyle = col(q.c, 1); c.beginPath(); c.arc(q.x, q.y, small ? 1.4 : 2.6, 0, TAU); c.fill(); });
-          if (p) st.forEach(q => { const d = Math.hypot(p.x - q.x, p.y - q.y); if (d < D * 1.4) { c.strokeStyle = 'rgba(255,255,255,' + (1 - d / (D * 1.4)) * 0.6 + ')'; c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(q.x, q.y); c.stroke(); } });
+          // update parallax starfield with smooth drift + gentle pointer gravity/warp
+          const D = m * (small ? 0.22 : 0.165);
+          const fg = [];
+          for (let i = 0; i < st.length; i++) {
+            const q = st[i];
+            q.x += q.vx * dtm * 0.065 + (pxOff * -0.35 * q.z);
+            q.y += q.vy * dtm * 0.065 + (pyOff * -0.35 * q.z);
+            if (p && q.z > 0.45) {
+              const dx = p.x - q.x, dy = p.y - q.y, d = Math.hypot(dx, dy) + 1;
+              if (d < D * 2.6) {
+                const f = m * 0.00007 * q.z * (p.down ? -2.6 : 0.9);
+                q.vx += (dx / d * f - dy / d * f * 0.35);
+                q.vy += (dy / d * f + dx / d * f * 0.35);
+              }
+            }
+            q.vx *= 0.992; q.vy *= 0.992;
+            const sp = Math.hypot(q.vx, q.vy), mx = m * 0.0022 * q.z;
+            if (sp > mx) { q.vx *= mx / sp; q.vy *= mx / sp; }
+            if (q.x < -12) q.x = w + 12; else if (q.x > w + 12) q.x = -12;
+            if (q.y < -12) q.y = h + 12; else if (q.y > h + 12) q.y = -12;
+            if (q.z > 0.62) fg.push(q);
+          }
+          // delicate constellation threads between foreground stars
+          c.lineWidth = small ? 0.6 : 0.9;
+          for (let i = 0; i < fg.length; i++) for (let j = i + 1; j < fg.length; j++) {
+            const a = fg[i], b = fg[j], d = Math.hypot(a.x - b.x, a.y - b.y);
+            if (d < D) {
+              const al = Math.pow(1 - d / D, 1.5) * 0.46 * pulseA;
+              c.strokeStyle = col(a.c, al);
+              c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke();
+            }
+          }
+          // cursor constellation link
+          if (p) {
+            for (let i = 0; i < fg.length; i++) {
+              const q = fg[i], d = Math.hypot(p.x - q.x, p.y - q.y);
+              if (d < D * 1.45) {
+                c.strokeStyle = 'rgba(225,242,255,' + Math.pow(1 - d / (D * 1.45), 1.4) * 0.55 + ')';
+                c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(q.x, q.y); c.stroke();
+              }
+            }
+          }
+          // render stars with organic twinkle, soft halo, and 4-point flares
+          for (let i = 0; i < st.length; i++) {
+            const q = st[i], tw = 0.42 + 0.58 * (0.5 + 0.5 * Math.sin(t * q.tw + q.ph));
+            const alpha = Math.min(1, (0.28 + q.z * 0.72) * tw * pulseA);
+            const rr = q.r * (0.85 + 0.3 * tw);
+            if (q.z > 0.55) {
+              const hg = c.createRadialGradient(q.x, q.y, 0, q.x, q.y, rr * 4.2);
+              hg.addColorStop(0, col(q.c, alpha * 0.55)); hg.addColorStop(1, 'rgba(0,0,0,0)');
+              c.fillStyle = hg; c.beginPath(); c.arc(q.x, q.y, rr * 4.2, 0, TAU); c.fill();
+            }
+            c.fillStyle = q.z > 0.72 ? 'rgba(255,255,255,' + alpha + ')' : col(q.c, alpha);
+            c.beginPath(); c.arc(q.x, q.y, rr, 0, TAU); c.fill();
+            if (q.flare && tw > 0.78 && !small) {
+              const fl = rr * (4.5 + (tw - 0.78) * 14) * pulseA;
+              c.strokeStyle = 'rgba(255,255,255,' + (tw - 0.72) * 1.2 + ')'; c.lineWidth = 0.8;
+              c.beginPath(); c.moveTo(q.x - fl, q.y); c.lineTo(q.x + fl, q.y); c.moveTo(q.x, q.y - fl); c.lineTo(q.x, q.y + fl); c.stroke();
+            }
+          }
+          // shooting stars (periodic + launched on press)
+          const spawnMeteor = (sx, sy) => {
+            const ang = 0.35 + Math.random() * 0.55, spdM = m * (small ? 0.018 : 0.015) * (0.8 + Math.random() * 0.5);
+            meteors.push({ x: sx, y: sy, vx: Math.cos(ang) * spdM, vy: Math.sin(ang) * spdM, l: 1, c: (Math.random() * 31) | 0 });
+          };
+          if (t > nextMeteor) {
+            spawnMeteor(w * (0.05 + Math.random() * 0.65), h * (0.04 + Math.random() * 0.38));
+            nextMeteor = t + (small ? 2200 : 2800) + Math.random() * 3400;
+          }
+          if (p && p.down && t - lastSp > 260) { spawnMeteor(p.x, p.y); lastSp = t; }
+          c.lineCap = 'round';
+          for (let i = meteors.length - 1; i >= 0; i--) {
+            const mt = meteors[i];
+            mt.x += mt.vx * dtm * 0.06; mt.y += mt.vy * dtm * 0.06; mt.l -= 0.018 * dtm * 0.06;
+            if (mt.l <= 0 || mt.x > w + 120 || mt.y > h + 120) { meteors.splice(i, 1); continue; }
+            const tail = small ? 3.5 : 7.5;
+            const mg2 = c.createLinearGradient(mt.x, mt.y, mt.x - mt.vx * tail, mt.y - mt.vy * tail);
+            mg2.addColorStop(0, 'rgba(255,255,255,' + mt.l + ')');
+            mg2.addColorStop(0.35, col(mt.c, mt.l * 0.7));
+            mg2.addColorStop(1, 'rgba(0,0,0,0)');
+            c.strokeStyle = mg2; c.lineWidth = (small ? 1.2 : 2.2) * mt.l;
+            c.beginPath(); c.moveTo(mt.x, mt.y); c.lineTo(mt.x - mt.vx * tail, mt.y - mt.vy * tail); c.stroke();
+          }
         } else if (kind === 'strings') {
           follow(p); c.globalCompositeOperation = 'lighter'; c.lineWidth = small ? 0.7 : 1;
           const N = small ? 90 : 220, R = m * 0.44, k = 2 + 6 * (p ? p.x / w : 0.5 + 0.5 * Math.sin(t * 0.00025));
@@ -717,6 +853,253 @@ body.tuneopen .sheet { opacity: 1; transform: translate(-50%, 0) scale(1); point
             const g = rings[i]; g.r += m * 0.006; g.a *= 0.987; if (g.a < 0.03) { rings.splice(i, 1); continue; }
             for (let k = 0; k < 3; k++) { const rr = g.r - k * m * 0.03; if (rr <= 0) continue; c.strokeStyle = col(g.c + k * 3, g.a * (1 - k * 0.3)); c.beginPath(); c.arc(g.x, g.y, rr, 0, TAU); c.stroke(); }
           }
+        } else if (kind === 'nebula') {
+          follow(p); const s = tz * 0.00045;
+          c.globalCompositeOperation = 'lighter';
+          for (let i = 0; i < (small ? 7 : 12); i++) {
+            const ang = s * (0.28 + i * 0.04) + i * 1.15;
+            let x = cx + Math.cos(ang) * w * (0.14 + (i % 3) * 0.1) + (ox - cx) * 0.18;
+            let y = cy + Math.sin(ang * 0.8 + i) * h * (0.14 + (i % 4) * 0.08) + (oy - cy) * 0.18;
+            if (p) { const dx = x - p.x, dy = y - p.y, d = Math.hypot(dx, dy) + 1; if (d < m * 0.4) { const push = (1 - d / (m * 0.4)) * m * (p.down ? 0.14 : 0.07); x += dx / d * push; y += dy / d * push; } }
+            const r = m * (0.22 + 0.12 * Math.sin(s * 0.9 + i * 1.7));
+            const g = c.createRadialGradient(x, y, 0, x, y, r);
+            g.addColorStop(0, col((i * 5) % 31, p && p.down ? 0.36 : 0.25)); g.addColorStop(0.55, col((i * 5 + 9) % 31, 0.1)); g.addColorStop(1, 'rgba(0,0,0,0)');
+            c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill();
+          }
+          if (p && p.down) {
+            const pg = c.createRadialGradient(p.x, p.y, 0, p.x, p.y, m * 0.28);
+            pg.addColorStop(0, 'rgba(255,255,255,0.65)'); pg.addColorStop(0.35, col(18, 0.35)); pg.addColorStop(1, 'rgba(0,0,0,0)');
+            c.fillStyle = pg; c.beginPath(); c.arc(p.x, p.y, m * 0.28, 0, TAU); c.fill();
+          }
+          motes.forEach(q => {
+            q.x = (q.x + Math.cos(s + q.ph) * 0.35 * q.z + w) % w; q.y = (q.y + Math.sin(s * 0.7 + q.ph) * 0.28 * q.z + h) % h;
+            const tw = 0.4 + 0.6 * Math.sin(t * 0.002 + q.ph);
+            c.fillStyle = col(q.c, tw * 0.75); c.beginPath(); c.arc(q.x, q.y, q.s * (small ? 0.9 : 1.4), 0, TAU); c.fill();
+          });
+        } else if (kind === 'caustics') {
+          follow(p); const s = tz * 0.0008;
+          const bg = c.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, '#02101d'); bg.addColorStop(1, '#01050c');
+          c.fillStyle = bg; c.fillRect(0, 0, w, h);
+          c.globalCompositeOperation = 'lighter'; c.lineWidth = small ? 1 : 1.8;
+          const nl = small ? 9 : 18;
+          for (let j = 0; j < nl; j++) {
+            c.strokeStyle = col(6 + (j / nl) * 20, 0.32 + 0.14 * Math.sin(s + j));
+            c.beginPath();
+            for (let x = 0; x <= w; x += w / (small ? 28 : 76)) {
+              let y = h * (0.08 + 0.84 * j / nl) + Math.sin(x / m * 6 + s * 1.4 + j * 0.7) * m * 0.045 + Math.cos(x / m * 11 - s * 1.9 + j * 1.3) * m * 0.025;
+              if (p) { const dx = x - p.x, dy = y - p.y, d = Math.hypot(dx, dy) + 1; y += Math.sin(d * 0.04 - s * 5) * Math.exp(-d / (m * 0.28)) * m * (p.down ? 0.07 : 0.03); }
+              if (x) c.lineTo(x, y); else c.moveTo(x, y);
+            }
+            c.stroke();
+          }
+          for (let k = 0; k < (small ? 5 : 10); k++) {
+            const rx = cx + Math.sin(s * 0.7 + k * 1.7) * w * 0.38, ry = cy + Math.cos(s * 0.6 + k * 1.3) * h * 0.35, rr = m * (0.12 + 0.06 * Math.sin(s * 1.3 + k));
+            const rg = c.createRadialGradient(rx, ry, 0, rx, ry, rr);
+            rg.addColorStop(0, col(12 + k * 2, 0.2)); rg.addColorStop(1, 'rgba(0,0,0,0)');
+            c.fillStyle = rg; c.beginPath(); c.arc(rx, ry, rr, 0, TAU); c.fill();
+          }
+        } else if (kind === 'lanterns') {
+          const s = t * 0.001;
+          const bg = c.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, '#040614'); bg.addColorStop(1, '#12080a');
+          c.fillStyle = bg; c.fillRect(0, 0, w, h);
+          c.globalCompositeOperation = 'lighter';
+          if (p && p.down && t - lastSp > 180 && motes.length < (small ? 24 : 72)) {
+            motes.push({ x: p.x + (Math.random() - 0.5) * 30, y: p.y + (Math.random() - 0.5) * 20, vx: 0, vy: -0.6, z: 0.45 + Math.random() * 0.55, ph: Math.random() * TAU, c: 2 + ((Math.random() * 14) | 0), s: 0.8 + Math.random() * 0.9 });
+            lastSp = t;
+          }
+          for (let i = 0; i < motes.length; i++) {
+            const q = motes[i];
+            q.y -= (0.28 + q.z * 0.65) * dtm * 0.065;
+            q.x += Math.sin(s * 0.8 + q.ph) * 0.38 * q.z;
+            if (p) { const dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy) + 1; if (d < m * 0.32) { q.x += dx / d * 0.9 * q.z; q.y -= (p.down ? 1.5 : 0.7) * q.z; } }
+            if (q.y < -30) { q.y = h + 25; q.x = Math.random() * w; }
+            if (q.x < -20) q.x = w + 20; else if (q.x > w + 20) q.x = -20;
+            const flk = 0.85 + 0.15 * Math.sin(s * 5.2 + q.ph * 3), rw = (small ? 5 : 10) * q.z * q.s, rh = rw * 1.38;
+            const hg = c.createRadialGradient(q.x, q.y, 0, q.x, q.y, rw * 3.8);
+            hg.addColorStop(0, col(q.c, 0.55 * flk)); hg.addColorStop(0.45, col(Math.min(31, q.c + 6), 0.18 * flk)); hg.addColorStop(1, 'rgba(0,0,0,0)');
+            c.fillStyle = hg; c.beginPath(); c.arc(q.x, q.y, rw * 3.8, 0, TAU); c.fill();
+            c.fillStyle = 'rgba(255,244,210,' + (0.78 * flk) + ')';
+            c.beginPath(); c.ellipse(q.x, q.y, rw * 0.55, rh * 0.55, 0, 0, TAU); c.fill();
+          }
+        } else if (kind === 'biolume') {
+          const s = t * 0.001;
+          c.fillStyle = '#02060e'; c.fillRect(0, 0, w, h);
+          c.globalCompositeOperation = 'lighter';
+          for (let i = 0; i < motes.length; i++) {
+            const q = motes[i];
+            const ang = noise(q.x * 0.004 + s * 0.18, q.y * 0.004 - s * 0.14) * TAU * 2;
+            q.vx += (Math.cos(ang) * 0.8 - q.vx) * 0.06; q.vy += (Math.sin(ang) * 0.8 - q.vy) * 0.06;
+            let glow = 0.25 + 0.25 * Math.sin(s * 2.1 + q.ph);
+            if (p) {
+              const dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy) + 1;
+              if (d < m * 0.34) {
+                const k = 1 - d / (m * 0.34);
+                glow = Math.min(1, glow + k * (p.down ? 1.1 : 0.75));
+                q.vx += (-dy / d * k * 1.6 + dx / d * k * (p.down ? 1.2 : -0.4));
+                q.vy += (dx / d * k * 1.6 + dy / d * k * (p.down ? 1.2 : -0.4));
+              }
+            }
+            q.x = (q.x + q.vx * dtm * 0.07 + w) % w; q.y = (q.y + q.vy * dtm * 0.07 + h) % h;
+            const r = (small ? 2.5 : 5.5) * q.z * (0.7 + glow * 1.2);
+            const g = c.createRadialGradient(q.x, q.y, 0, q.x, q.y, r * 3.2);
+            g.addColorStop(0, col(q.c, glow * 0.9)); g.addColorStop(1, 'rgba(0,0,0,0)');
+            c.fillStyle = g; c.beginPath(); c.arc(q.x, q.y, r * 3.2, 0, TAU); c.fill();
+          }
+        } else if (kind === 'eclipse') {
+          follow(p); const s = tz * 0.00055, R = m * 0.24;
+          const angP = p ? Math.atan2(p.y - cy, p.x - cx) : s * 0.6;
+          c.globalCompositeOperation = 'lighter';
+          const rays = small ? 36 : 72;
+          for (let i = 0; i < rays; i++) {
+            const a = i / rays * TAU + s * 0.12;
+            const n = 0.55 + 0.45 * Math.sin(a * 5 + s * 1.8) * Math.cos(a * 3 - s * 1.1);
+            const len = R * (1.28 + n * (p && p.down ? 1.15 : 0.72));
+            const g = c.createLinearGradient(cx + Math.cos(a) * R, cy + Math.sin(a) * R, cx + Math.cos(a) * len, cy + Math.sin(a) * len);
+            g.addColorStop(0, col(4 + (i % 14), 0.55)); g.addColorStop(1, 'rgba(0,0,0,0)');
+            c.strokeStyle = g; c.lineWidth = small ? 2.2 : 4.5;
+            c.beginPath(); c.moveTo(cx + Math.cos(a) * R * 0.96, cy + Math.sin(a) * R * 0.96); c.lineTo(cx + Math.cos(a) * len, cy + Math.sin(a) * len); c.stroke();
+          }
+          // diamond ring flare following pointer angle
+          const dx = cx + Math.cos(angP) * R, dy = cy + Math.sin(angP) * R, dr = R * (p && p.down ? 0.95 : 0.55);
+          const dg = c.createRadialGradient(dx, dy, 0, dx, dy, dr);
+          dg.addColorStop(0, 'rgba(255,252,240,0.95)'); dg.addColorStop(0.28, col(8, 0.55)); dg.addColorStop(1, 'rgba(0,0,0,0)');
+          c.fillStyle = dg; c.beginPath(); c.arc(dx, dy, dr, 0, TAU); c.fill();
+          // dark velvet eclipse disc
+          c.globalCompositeOperation = 'source-over';
+          c.fillStyle = '#020206'; c.beginPath(); c.arc(cx, cy, R, 0, TAU); c.fill();
+          c.strokeStyle = col(6, 0.55); c.lineWidth = small ? 1 : 1.8; c.stroke();
+        } else if (kind === 'rainlight') {
+          const s = t * 0.001;
+          c.fillStyle = '#04060d'; c.fillRect(0, 0, w, h);
+          c.globalCompositeOperation = 'lighter';
+          for (let i = 0; i < bokeh.length; i++) {
+            const b = bokeh[i], pulse = 0.65 + 0.35 * Math.sin(s * 0.9 + b.ph);
+            const bx = b.x + (ox - cx) * 0.06, by = b.y + (oy - cy) * 0.06;
+            const g = c.createRadialGradient(bx, by, b.r * 0.15, bx, by, b.r);
+            g.addColorStop(0, col(b.c, 0.22 * pulse)); g.addColorStop(0.75, col(b.c, 0.14 * pulse)); g.addColorStop(1, 'rgba(0,0,0,0)');
+            c.fillStyle = g; c.beginPath(); c.arc(bx, by, b.r, 0, TAU); c.fill();
+          }
+          follow(p);
+          c.lineCap = 'round';
+          for (let i = 0; i < motes.length; i++) {
+            const q = motes[i];
+            q.y += (1.1 + q.z * 2.8) * dtm * 0.065;
+            q.x += Math.sin(q.y * 0.03 + q.ph) * 0.25;
+            if (p && Math.hypot(q.x - p.x, q.y - p.y) < m * 0.16) { q.y += (p.down ? 4.2 : 1.8); }
+            if (q.y > h + 20) { q.y = -20; q.x = Math.random() * w; }
+            const len = (small ? 8 : 22) * q.z;
+            const rg = c.createLinearGradient(q.x, q.y, q.x, q.y - len);
+            rg.addColorStop(0, 'rgba(235,245,255,' + (0.65 * q.z) + ')'); rg.addColorStop(1, 'rgba(180,210,255,0)');
+            c.strokeStyle = rg; c.lineWidth = (small ? 1 : 2) * q.z;
+            c.beginPath(); c.moveTo(q.x, q.y); c.lineTo(q.x, q.y - len); c.stroke();
+          }
+        } else if (kind === 'prism') {
+          follow(p); const s = tz * 0.00045, ang = p ? Math.atan2(p.y - cy, p.x - cx) : s * 0.8;
+          c.globalCompositeOperation = 'lighter';
+          const bands = small ? 12 : 26, spread = p && p.down ? 1.15 : 0.72;
+          for (let i = 0; i < bands; i++) {
+            const f = i / (bands - 1) - 0.5, a = ang + f * spread;
+            const len = Math.hypot(w, h) * 0.78;
+            const gx = ox + Math.cos(a) * len, gy = oy + Math.sin(a) * len;
+            const g = c.createLinearGradient(ox, oy, gx, gy);
+            g.addColorStop(0, 'rgba(255,255,255,0.22)');
+            g.addColorStop(0.25, col((i / bands) * 31, 0.36));
+            g.addColorStop(1, 'rgba(0,0,0,0)');
+            c.fillStyle = g;
+            c.beginPath(); c.moveTo(ox, oy);
+            c.lineTo(ox + Math.cos(a - 0.045) * len, oy + Math.sin(a - 0.045) * len);
+            c.lineTo(ox + Math.cos(a + 0.045) * len, oy + Math.sin(a + 0.045) * len);
+            c.closePath(); c.fill();
+          }
+          // central crystal prism
+          const pr = m * 0.14;
+          c.strokeStyle = 'rgba(255,255,255,0.55)'; c.lineWidth = small ? 1 : 1.8;
+          c.beginPath();
+          for (let k = 0; k <= 3; k++) { const a = ang * 0.5 + k / 3 * TAU; const px = ox + Math.cos(a) * pr, py = oy + Math.sin(a) * pr; if (k) c.lineTo(px, py); else c.moveTo(px, py); }
+          c.stroke();
+        } else if (kind === 'smoke') {
+          follow(p); const s = tz * 0.00055;
+          c.globalCompositeOperation = 'lighter';
+          const ribbons = small ? 7 : 15, segs = small ? 28 : 68;
+          c.lineCap = 'round';
+          for (let r = 0; r < ribbons; r++) {
+            const f = r / (ribbons - 1);
+            c.strokeStyle = col(f * 30, small ? 0.24 : 0.18);
+            c.lineWidth = (small ? 4 : 11) * (0.6 + 0.6 * Math.sin(s + r));
+            c.beginPath();
+            for (let k = 0; k <= segs; k++) {
+              const u = k / segs;
+              let y = h * (1.05 - u * 1.15);
+              let x = cx + (f - 0.5) * w * (0.18 + u * 0.45) + Math.sin(u * 5.2 - s * 2.4 + r * 0.7) * m * (0.04 + u * 0.14);
+              if (p) {
+                const dx = x - p.x, dy = y - p.y, d = Math.hypot(dx, dy) + 1;
+                if (d < m * 0.34) {
+                  const sw = Math.pow(1 - d / (m * 0.34), 1.6) * m * (p.down ? 0.18 : 0.1);
+                  x += (-dy / d) * sw; y += (dx / d) * sw * 0.5;
+                }
+              }
+              if (k) c.lineTo(x, y); else c.moveTo(x, y);
+            }
+            c.stroke();
+          }
+        } else if (kind === 'medusae') {
+          const s = t * 0.001;
+          c.fillStyle = '#02040e'; c.fillRect(0, 0, w, h);
+          c.globalCompositeOperation = 'lighter';
+          for (let i = 0; i < jellies.length; i++) {
+            const j = jellies[i], pulse = Math.sin(s * 2.2 + j.ph);
+            j.y += (j.vy - Math.max(0, pulse) * 0.45) * dtm * 0.065;
+            j.x += (j.vx + Math.sin(s * 0.7 + j.ph) * 0.32) * dtm * 0.065;
+            if (p) {
+              const dx = j.x - p.x, dy = j.y - p.y, d = Math.hypot(dx, dy) + 1;
+              if (d < m * 0.34) { const f = (1 - d / (m * 0.34)) * (p.down ? 1.8 : 0.7); j.x += dx / d * f; j.y += dy / d * f; }
+            }
+            if (j.y < -j.r * 3) { j.y = h + j.r * 2; j.x = w * (0.12 + 0.76 * Math.random()); }
+            if (j.x < -j.r * 2) j.x = w + j.r * 2; else if (j.x > w + j.r * 2) j.x = -j.r * 2;
+            const rx = j.r * (1 + pulse * 0.14), ry = j.r * (0.72 - pulse * 0.12);
+            const g = c.createRadialGradient(j.x, j.y, 0, j.x, j.y, rx * 1.8);
+            g.addColorStop(0, col(j.c, 0.72)); g.addColorStop(0.5, col((j.c + 6) % 31, 0.25)); g.addColorStop(1, 'rgba(0,0,0,0)');
+            c.fillStyle = g; c.beginPath(); c.ellipse(j.x, j.y, rx * 1.4, ry * 1.3, 0, Math.PI, TAU); c.fill();
+            c.strokeStyle = col(j.c, 0.8); c.lineWidth = small ? 1 : 1.6;
+            c.beginPath(); c.ellipse(j.x, j.y, rx, ry, 0, Math.PI, TAU); c.stroke();
+            const nt = small ? 4 : 7;
+            for (let k = 0; k < nt; k++) {
+              const tx0 = j.x + (k / (nt - 1) - 0.5) * rx * 1.4;
+              c.strokeStyle = col((j.c + k * 2) % 31, 0.42); c.lineWidth = small ? 0.7 : 1.1;
+              c.beginPath(); c.moveTo(tx0, j.y);
+              for (let seg = 1; seg <= 6; seg++) {
+                const ty = j.y + seg * j.r * 0.42;
+                const tx = tx0 + Math.sin(s * 2.8 + j.ph + seg * 0.65 + k) * j.r * 0.25;
+                c.lineTo(tx, ty);
+              }
+              c.stroke();
+            }
+          }
+        } else if (kind === 'tidepool') {
+          follow(p); const s = tz * 0.00055;
+          c.fillStyle = '#03060d'; c.fillRect(0, 0, w, h);
+          c.globalCompositeOperation = 'lighter';
+          const eddies = [
+            [cx - w * 0.18 * Math.cos(s * 0.7), cy - h * 0.12 * Math.sin(s * 0.6), 1],
+            [cx + w * 0.18 * Math.cos(s * 0.6), cy + h * 0.14 * Math.sin(s * 0.8), -1],
+            [ox, oy, p && p.down ? 1.8 : 1.1]
+          ];
+          c.lineWidth = small ? 0.9 : 1.5;
+          eddies.forEach(([ex, ey, dir], idx) => {
+            const ringsN = small ? 10 : 18;
+            for (let r = 1; r <= ringsN; r++) {
+              const rr = r * m * (small ? 0.028 : 0.022);
+              c.strokeStyle = col((r * 2 + idx * 9 + s * 6) % 31, (1 - r / (ringsN + 2)) * 0.45);
+              c.beginPath();
+              for (let a = 0; a <= 48; a++) {
+                const th = a / 48 * TAU;
+                const wob = Math.sin(th * 3 + s * 2.2 * dir + r * 0.4) * m * 0.012;
+                const px = ex + Math.cos(th) * (rr + wob), py = ey + Math.sin(th) * (rr + wob);
+                if (a) c.lineTo(px, py); else c.moveTo(px, py);
+              }
+              c.stroke();
+            }
+          });
         }
         c.globalCompositeOperation = 'source-over';
       }
@@ -904,11 +1287,11 @@ body.tuneopen .sheet { opacity: 1; transform: translate(-50%, 0) scale(1); point
     { f: "'Spectral', Georgia, serif",         w: 300, s: 'italic', ls: '0.04em',  tt: 'none',      sz: 2.10 }
   ];
 
-  const DRIFT_LIST = [['fluid', 'Drift'], ['mandala', 'Mandala'], ['galaxy', 'Galaxy'], ['aurora', 'Aurora'], ['rain', 'Rain'], ['bloom', 'Bloom'], ['circuit', 'Circuit'], ['silk', 'Silk'], ['ink', 'Ink'], ['spiro', 'Spiro'], ['ridges', 'Ridges'], ['stars', 'Stars'], ['ripples', 'Ripples'], ['strings', 'Strings'], ['flowers', 'Seeds'], ['lissajous', 'Scope'], ['tunnel', 'Tunnel'], ['moire', 'Moire'], ['lava', 'Lava'], ['sunburst', 'Sunburst'], ['pendulum', 'Pendulum'], ['hexpulse', 'Hex'], ['matrix', 'Code'], ['fireworks', 'Fireworks'], ['waves', 'Waves']];
+  const DRIFT_LIST = [['fluid', 'Drift'], ['stars', 'Stars'], ['nebula', 'Nebula'], ['caustics', 'Caustics'], ['lanterns', 'Lanterns'], ['biolume', 'Biolume'], ['eclipse', 'Eclipse'], ['rainlight', 'Rainlight'], ['prism', 'Prism'], ['smoke', 'Velvet Smoke'], ['medusae', 'Medusae'], ['tidepool', 'Tidepool'], ['mandala', 'Mandala'], ['galaxy', 'Galaxy'], ['aurora', 'Aurora'], ['rain', 'Rain'], ['bloom', 'Bloom'], ['circuit', 'Circuit'], ['silk', 'Silk'], ['ink', 'Ink'], ['spiro', 'Spiro'], ['ridges', 'Ridges'], ['ripples', 'Ripples'], ['strings', 'Strings'], ['flowers', 'Seeds'], ['lissajous', 'Scope'], ['tunnel', 'Tunnel'], ['moire', 'Moire'], ['lava', 'Lava'], ['sunburst', 'Sunburst'], ['pendulum', 'Pendulum'], ['hexpulse', 'Hex'], ['matrix', 'Code'], ['fireworks', 'Fireworks'], ['waves', 'Waves']];
   const MODELIST = [['fluid', 'Drift'], ...WORLD_LIST, ...KINETIC_LIST, ...DRIFT_LIST.slice(1)];
   const TITLE_FONTS = {};
   MODELIST.forEach(([k], i) => { TITLE_FONTS[k] = FONT_POOL[i % FONT_POOL.length]; });
-  const TPAL = { fluid: 0, mandala: 3, galaxy: 0, aurora: 0, rain: 2, bloom: 3, circuit: 4, silk: 5, spiro: 1, ridges: 2, stars: 0, ripples: 4, strings: 3, flowers: 1, lissajous: 4, tunnel: 0, moire: 2, lava: 1, sunburst: 5, pendulum: 2, hexpulse: 0, matrix: 4, fireworks: 3, waves: 2 };
+  const TPAL = { fluid: 0, mandala: 3, galaxy: 0, aurora: 0, rain: 2, bloom: 3, circuit: 4, silk: 5, spiro: 1, ridges: 2, stars: 2, ripples: 4, strings: 3, flowers: 1, lissajous: 4, tunnel: 0, moire: 2, lava: 1, sunburst: 5, pendulum: 2, hexpulse: 0, matrix: 4, fireworks: 3, waves: 2, nebula: 3, caustics: 2, lanterns: 1, biolume: 0, eclipse: 5, rainlight: 2, prism: 0, smoke: 5, medusae: 3, tidepool: 4 };
 
   // populate dock mode bar cleanly (all 106 modes scrollable in the glass pill)
   MODELIST.forEach(([k, nm]) => {
